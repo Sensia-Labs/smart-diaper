@@ -1,0 +1,30 @@
+/* Parent app design tokens — softer, warmer, separate from Staff app tokens */
+.parent-theme {
+  --p-bg: #f8f9fb;
+  --p-surface: #ffffff;
+  --p-ink: #101117;
+  --p-muted: #70727a;
+  --p-border: #ecedef;
+  --p-input-border: #e4e5e9;
+  --p-lime: #cdee3d;
+  --p-sage: #f0f4de;
+  --p-mint: #e5f0e9;
+  --p-peach: #fbe5da;
+  --p-peach-badge: #fcede5;
+  --p-peach-ink: #8b4f35;
+
+  --p-muted-card: #f0f1f4;
+  --p-progress-idle: #d8dadd;
+  --p-checkbox-border: #b6bac1;
+
+  --p-card-radius: 22px;
+  --p-card-shadow: 0px 4px 18px 0px rgba(26, 26, 38, 0.04);
+
+  --p-gutter: 24px;
+  --p-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  font-family: var(--p-font-sans);
+  color: var(--p-ink);
+  background-color: var(--p-bg);
+}
+

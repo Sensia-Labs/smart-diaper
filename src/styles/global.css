@@ -1,0 +1,112 @@
+@import './tokens-staff.css';
+@import './tokens-parent.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: #eff1f5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+/* Accessibility: visible keyboard focus ring */
+:focus-visible {
+  outline: 2.5px solid #111217;
+  outline-offset: 2px;
+}
+
+/* Mobile-first 440px viewport shell (no device bezel, Dynamic Island, status bar, or home indicator) */
+.app-stage {
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.mobile-viewport {
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  box-shadow: 0 12px 36px rgba(17, 18, 23, 0.08);
+}
+
+/* Subtle top role switcher bar outside the 440px mobile frame on desktop, or compact pill */
+.workspace-switcher {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #e9e9ed;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: #6b6c76;
+  z-index: 40;
+}
+
+.workspace-switcher__pills {
+  display: flex;
+  gap: 6px;
+}
+
+.workspace-switcher__btn {
+  border: 1px solid #e1e1e8;
+  background: #ffffff;
+  color: #111217;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 30px;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.workspace-switcher__btn--active {
+  background: #cdee3d;
+  border-color: #cdee3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
