@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="360" height="100" viewBox="0 0 360 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Moisture trend with humidity, alert and change markers">
+<path id="Vector" d="M0 16H360M0 50H360M0 84H360" stroke="#EFF4D9"/>
+<path id="Vector_2" d="M0 79H52L67 65L80 72L100 44L118 38L129 40L136 82H196L207 65L226 73L249 49L265 54L286 27L310 21L328 16H360V90H0V79Z" fill="#EFF4D9"/>
+<path id="Vector_3" d="M0 79H52L67 65L80 72L100 44L118 38L129 40L136 82H196L207 65L226 73L249 49L265 54L286 27L310 21L328 16H360" stroke-width="2.5" stroke="#111217"/>
+<path id="Vector_4" d="M249 54C251.761 54 254 51.7614 254 49C254 46.2386 251.761 44 249 44C246.239 44 244 46.2386 244 49C244 51.7614 246.239 54 249 54Z" fill="white" stroke-width="2" stroke="#C2410C"/>
+<path id="Vector_5" d="M310 14L317 27H303L310 14Z" fill="#FFF0E8" stroke-width="2" stroke="#C2410C"/>
+<path id="Vector_6" d="M140 77H132C131.448 77 131 77.4477 131 78V86C131 86.5523 131.448 87 132 87H140C140.552 87 141 86.5523 141 86V78C141 77.4477 140.552 77 140 77Z" fill="white" stroke-width="2" stroke="#111217"/>
+</g>
+</svg>

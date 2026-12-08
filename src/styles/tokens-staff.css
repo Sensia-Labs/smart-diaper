@@ -1,0 +1,43 @@
+/* Staff app (NICU workspace) design tokens — separate from Parent app tokens */
+.staff-theme {
+  --s-bg: #f8f8fa;
+  --s-surface: #ffffff;
+  --s-ink: #111217;
+  --s-muted: #6b6c76;
+  --s-tab-idle: #777781;
+  --s-lime: #cdee3d;
+  --s-attn: #c2410c;
+  --s-attn-bg: #fff0e8;
+  --s-ok-bg: #eff4d9;
+  --s-pinned-bg: #f0f6d7;
+  --s-notice-bg: #ededf3;
+  --s-divider: #e9e9ed;
+
+  --s-border-subtle: #e1e1e8;
+  --s-segment-bg: #ededf2;
+  --s-chip-neutral-bg: #f0f0f5;
+  --s-sheet-row-bg: #f6f6f8;
+  --s-sheet-handle: #b8c6cc;
+  --s-backdrop: rgba(10, 10, 15, 0.22);
+
+  --s-card-radius: 24px;
+  --s-card-shadow: 0px 6px 20px 0px rgba(26, 26, 51, 0.05);
+  --s-search-shadow: 0px 5px 18px 0px rgba(26, 26, 51, 0.04);
+  --s-input-shadow: 0px 6px 18px 0px rgba(38, 38, 77, 0.04);
+  --s-sheet-shadow: 0px -4px 24px 0px rgba(0, 0, 0, 0.1);
+
+  --s-gutter: 24px;
+  --s-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --s-font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+
+  font-family: var(--s-font-sans);
+  color: var(--s-ink);
+  background-color: var(--s-bg);
+}
+
+.staff-mono {
+  font-family: var(--s-font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+

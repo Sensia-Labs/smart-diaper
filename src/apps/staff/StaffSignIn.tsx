@@ -1,0 +1,163 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { PillButton } from '../../components/primitives';
+import { useAppState } from '../../state/AppStateContext';
+import './staff.css';
+
+export function StaffSignIn() {
+  const navigate = useNavigate();
+  const { signInStaff } = useAppState();
+  const [email, setEmail] = useState('claire.vance@hospital.org');
+  const [password, setPassword] = useState('••••••••••••');
+  const [showPassword, setShowPassword] = useState(false);
+  const [helpDialog, setHelpDialog] = useState<string | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    signInStaff(email);
+    navigate('/staff/babies');
+  };
+
+  return (
+    <div className="staff-theme staff-signin">
+      <div className="staff-signin__hero">
+        <div className="staff-signin__badge">CINI</div>
+        <p className="staff-signin__tagline">Neonatal care monitoring</p>
+        <h1 className="staff-signin__title">Staff sign in</h1>
+        <p className="staff-signin__desc">
+          Use your hospital account to access your assigned babies and connected devices.
+        </p>
+      </div>
+
+      <form className="staff-form" onSubmit={handleSubmit}>
+        <label className="staff-field-label" htmlFor="staff-email">
+          Work email
+        </label>
+        <div className="staff-input-wrap">
+          <img src="/assets/staff/email-address.svg" alt="" width={22} height={22} />
+          <input
+            id="staff-email"
+            type="email"
+            className="staff-input"
+            placeholder="name@hospital.org"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="staff-field-head" style={{ marginTop: 6 }}>
+          <label className="staff-field-label" htmlFor="staff-password">
+            Password
+          </label>
+          <button
+            type="button"
+            className="staff-text-link"
+            onClick={() =>
+              setHelpDialog(
+                'Password resets are managed by your hospital IT / NICU administrator.',
+              )
+            }
+          >
+            Forgot password?
+          </button>
+        </div>
+        <div className="staff-input-wrap">
+          <img src="/assets/staff/password-lock.svg" alt="" width={22} height={22} />
+          <input
+            id="staff-password"
+            type={showPassword ? 'text' : 'password'}
+            className="staff-input"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            className="staff-icon-btn"
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            onClick={() => setShowPassword((prev) => !prev)}
+          >
+            <img src="/assets/staff/show-password.svg" alt="" width={22} height={22} />
+          </button>
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <PillButton type="submit" variant="lime" size="lg">
+            Sign in
+          </PillButton>
+        </div>
+
+        <div className="staff-or-divider">or</div>
+
+        <PillButton
+          variant="outline"
+          size="lg"
+          leadingIcon={<img src="/assets/staff/hospital-sign-in.svg" alt="" width={24} height={24} />}
+          onClick={() => {
+            signInStaff('claire.vance@hospital.org');
+            navigate('/staff/babies');
+          }}
+        >
+          Continue with hospital SSO
+        </PillButton>
+      </form>
+
+      <div style={{ marginTop: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#6b6c76', fontSize: 13 }}>
+          <img src="/assets/staff/authorized-staff-notice.svg" alt="" width={18} height={18} />
+          <span style={{ fontWeight: 500 }}>For authorized clinical staff only.</span>
+        </div>
+        <p style={{ margin: '10px 0 8px', fontSize: 13, lineHeight: '20px', color: '#6b6c76' }}>
+          Need access? Contact your NICU administrator.
+        </p>
+        <div style={{ display: 'flex', gap: 16 }}>
+          <button
+            type="button"
+            className="staff-text-link"
+            onClick={() =>
+              setHelpDialog(
+                'CINI NICU workspace scopes access strictly to babies assigned to your clinical account.',
+              )
+            }
+          >
+            Privacy
+          </button>
+          <button
+            type="button"
+            className="staff-text-link"
+            onClick={() =>
+              setHelpDialog(
+                'Use claire.vance@hospital.org or Continue with hospital SSO to test the scoped care list.',
+              )
+            }
+          >
+            Sign-in help
+          </button>
+        </div>
+      </div>
+
+      {helpDialog && (
+        <div
+          className="sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setHelpDialog(null)}
+        >
+          <div className="care-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="care-sheet__handle" />
+            <h2 className="care-sheet__title" style={{ fontSize: 20 }}>
+              NICU Sign-in Info
+            </h2>
+            <p className="care-sheet__helper">{helpDialog}</p>
+            <PillButton variant="lime" onClick={() => setHelpDialog(null)}>
+              Got it
+            </PillButton>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
