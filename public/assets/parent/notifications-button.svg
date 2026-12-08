@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Notifications button">
+<rect width="48" height="48" rx="24" fill="white"/>
+<g id="bell icon">
+<path id="Vector" d="M22.1667 32.25H25.8333M29.5 20.3333C29.5 18.8746 28.9205 17.4757 27.8891 16.4442C26.8576 15.4128 25.4587 14.8333 24 14.8333C22.5413 14.8333 21.1424 15.4128 20.1109 16.4442C19.0795 17.4757 18.5 18.8746 18.5 20.3333C18.5 26.75 15.75 26.75 15.75 28.5833H32.25C32.25 26.75 29.5 26.75 29.5 20.3333Z" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" stroke="#101117"/>
+</g>
+<circle id="Unread notification dot" cx="33.5" cy="13.5" r="3.5" fill="#101117"/>
+</g>
+</svg>
