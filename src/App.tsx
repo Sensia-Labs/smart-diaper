@@ -49,6 +49,19 @@ function WorkspaceRoleBar() {
   const navigate = useNavigate();
   const isParent = location.pathname.startsWith('/parent');
 
+  // Auth / onboarding / splash screens feel like standalone apps — no shared switcher.
+  const hiddenRoutes = [
+    '/staff/sign-in',
+    '/parent/splash',
+    '/parent/onboarding-1',
+    '/parent/onboarding-2',
+    '/parent/sign-in',
+    '/parent/create-account',
+  ];
+  if (hiddenRoutes.includes(location.pathname)) {
+    return null;
+  }
+
   return (
     <div className="workspace-switcher" role="region" aria-label="App role switcher">
       <span>CINI V1.1</span>

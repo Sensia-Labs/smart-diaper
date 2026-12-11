@@ -4,6 +4,92 @@ import { PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import './parent.css';
 
+function OrDivider() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#70727a', fontSize: 13 }}>
+      <span style={{ flex: 1, height: 1, background: '#ecedef' }} />
+      <span>or</span>
+      <span style={{ flex: 1, height: 1, background: '#ecedef' }} />
+    </div>
+  );
+}
+
+function SocialButtons() {
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <>
+      <OrDivider />
+      <PillButton
+        variant="parent-outline"
+        size="lg"
+        leadingIcon={<img src="/assets/parent/google.svg" alt="" width={20} height={20} />}
+        onClick={() => setNote('Google sign-in will be available once OAuth is configured.')}
+      >
+        Continue with Google
+      </PillButton>
+      <PillButton
+        variant="parent-outline"
+        size="lg"
+        leadingIcon={<img src="/assets/parent/apple.svg" alt="" width={18} height={20} />}
+        onClick={() => setNote('Sign in with Apple will be available once it is configured.')}
+      >
+        Continue with Apple
+      </PillButton>
+      {note && (
+        <p style={{ margin: 0, fontSize: 13, lineHeight: '19px', color: '#70727a', textAlign: 'center' }}>
+          {note}
+        </p>
+      )}
+    </>
+  );
+}
+
+function PasswordInput({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  autoComplete?: string;
+}) {
+  const [show, setShow] = useState(false);
+  return (
+    <div>
+      <label className="parent-field-label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="parent-input-wrap">
+        <img src="/assets/parent/lock-field.svg" alt="" width={20} height={20} />
+        <input
+          id={id}
+          type={show ? 'text' : 'password'}
+          className="parent-input"
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          required
+          autoComplete={autoComplete}
+        />
+        <button
+          type="button"
+          className="staff-icon-btn"
+          aria-label={show ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          onClick={() => setShow((v) => !v)}
+        >
+          <img src="/assets/parent/eye.svg" alt="" width={20} height={20} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function ParentSignInScreen() {
   const navigate = useNavigate();
   const { signInParent } = useAppState();
@@ -131,6 +217,8 @@ export function ParentSignInScreen() {
         <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
         </PillButton>
+
+        <SocialButtons />
       </form>
 
       <div style={{ textAlign: 'center', fontSize: 15 }}>
@@ -256,56 +344,38 @@ export function ParentCreateAccountScreen() {
           </div>
         </div>
 
-        <div>
-          <label className="parent-field-label" htmlFor="create-password">
-            Password
-          </label>
-          <div className="parent-input-wrap">
-            <img src="/assets/parent/lock-field.svg" alt="" width={20} height={20} />
-            <input
-              id="create-password"
-              type="password"
-              className="parent-input"
-              placeholder="At least 8 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="new-password"
-            />
-          </div>
-        </div>
+        <PasswordInput
+          id="create-password"
+          label="Password"
+          value={password}
+          onChange={setPassword}
+          placeholder="At least 8 characters"
+          autoComplete="new-password"
+        />
 
-        <div>
-          <label className="parent-field-label" htmlFor="create-confirm">
-            Confirm password
-          </label>
-          <div className="parent-input-wrap">
-            <img src="/assets/parent/lock-field.svg" alt="" width={20} height={20} />
-            <input
-              id="create-confirm"
-              type="password"
-              className="parent-input"
-              placeholder="Re-enter your password"
-              value={confirm}
-              onChange={(e) => {
-                setError(null);
-                setConfirm(e.target.value);
-              }}
-              required
-              autoComplete="new-password"
-            />
-          </div>
-        </div>
+        <PasswordInput
+          id="create-confirm"
+          label="Confirm password"
+          value={confirm}
+          onChange={(v) => {
+            setError(null);
+            setConfirm(v);
+          }}
+          placeholder="Re-enter your password"
+          autoComplete="new-password"
+        />
 
         {error && (
           <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
         )}
 
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 6 }}>
           <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
             {submitting ? 'Creating…' : 'Create account'}
           </PillButton>
         </div>
+
+        <SocialButtons />
       </form>
 
       <p style={{ margin: '4px 0 0', fontSize: 12, lineHeight: '16px', color: '#70727a', textAlign: 'center' }}>
