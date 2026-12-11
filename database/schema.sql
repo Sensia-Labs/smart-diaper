@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS staff_users (
   id            TEXT PRIMARY KEY,
   name          TEXT NOT NULL,
   email         TEXT NOT NULL UNIQUE,
+  phone         TEXT NOT NULL DEFAULT '',
   role          TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   password_salt TEXT NOT NULL

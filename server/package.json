@@ -9,7 +9,8 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "db:setup": "node scripts/db-setup.js",
-    "create-staff": "node scripts/create-staff.js"
+    "create-staff": "node scripts/create-staff.js",
+    "seed-demo": "node scripts/seed-demo.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

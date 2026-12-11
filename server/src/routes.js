@@ -12,9 +12,9 @@ export function createApiRouter(store) {
 
   // ---- Auth -----------------------------------------------------------------
   router.post('/auth/staff/sign-in', async (req, res) => {
-    const { email, password } = req.body ?? {};
-    const user = await store.signInStaff(email, password);
-    if (!user) return res.status(401).json({ error: 'Invalid email or password.' });
+    const { identifier, email, password } = req.body ?? {};
+    const user = await store.signInStaff(identifier ?? email, password);
+    if (!user) return res.status(401).json({ error: 'Invalid email/phone or password.' });
     res.json({ user });
   });
 

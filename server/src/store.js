@@ -14,11 +14,15 @@ function hm12() {
 
 export function createStore(pool) {
   // ---- Auth ---------------------------------------------------------------
-  async function signInStaff(email, password) {
-    const { rows } = await pool.query('SELECT * FROM staff_users WHERE lower(email) = lower($1)', [String(email ?? '').trim()]);
+  async function signInStaff(identifier, password) {
+    const id = String(identifier ?? '').trim();
+    const { rows } = await pool.query(
+      'SELECT * FROM staff_users WHERE lower(email) = lower($1) OR phone = $1',
+      [id],
+    );
     const u = rows[0];
     if (!u || !verifyPassword(password, u.password_salt, u.password_hash)) return null;
-    return { id: u.id, name: u.name, email: u.email, role: u.role };
+    return { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role };
   }
 
   async function signUpParent({ name, email, password }) {

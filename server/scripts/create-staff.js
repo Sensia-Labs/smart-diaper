@@ -6,6 +6,7 @@
 //   node scripts/create-staff.js \
 //     --name "Dr. Claire Vance" \
 //     --email claire.vance@hospital.org \
+//     --phone "+1 555 010 1000" \
 //     --password "change-me" \
 //     --role "NICU Charge Nurse" \
 //     [--add-baby NICU-B04-892 --weeks 29 --days 4]
@@ -37,6 +38,7 @@ if (!(await canConnect(pool))) {
 const name = arg('name');
 const email = arg('email');
 const password = arg('password');
+const phone = arg('phone') ?? '';
 const role = arg('role') ?? 'NICU Clinical Staff';
 if (!name || !email || !password) {
   console.error('Missing required arguments: --name, --email, --password.');
@@ -47,8 +49,8 @@ if (!name || !email || !password) {
 const { salt, hash } = hashPassword(password);
 const staffId = `staff-${makeId('')}`;
 await pool.query(
-  'INSERT INTO staff_users (id, name, email, role, password_hash, password_salt) VALUES ($1,$2,$3,$4,$5,$6)',
-  [staffId, name, email.trim().toLowerCase(), role, hash, salt],
+  'INSERT INTO staff_users (id, name, email, phone, role, password_hash, password_salt) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+  [staffId, name, email.trim().toLowerCase(), phone, role, hash, salt],
 );
 
 const babyId = arg('add-baby');

@@ -27,7 +27,7 @@ function formatTime12(): string {
 interface AppStateContextValue {
   // Staff
   staffUser: StaffUser | null;
-  signInStaff: (email: string, password: string) => Promise<boolean>;
+  signInStaff: (identifier: string, password: string) => Promise<boolean>;
   signOutStaff: () => void;
   authorizedBabies: Baby[];
   selectedBabyId: string;
@@ -130,9 +130,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   // ---- Staff auth -----------------------------------------------------------
-  const signInStaff = async (email: string, password: string) => {
+  const signInStaff = async (identifier: string, password: string) => {
     try {
-      const { user } = await api.signInStaff(email, password);
+      const { user } = await api.signInStaff(identifier, password);
       setStaffUser(user);
       await loadStaffBootstrap(user.id);
       return true;

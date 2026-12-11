@@ -7,7 +7,7 @@ import './staff.css';
 export function StaffSignIn() {
   const navigate = useNavigate();
   const { signInStaff } = useAppState();
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,12 +18,12 @@ export function StaffSignIn() {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const ok = await signInStaff(email, password);
+    const ok = await signInStaff(identifier, password);
     setSubmitting(false);
     if (ok) {
       navigate('/staff/babies');
     } else {
-      setError('Invalid email or password.');
+      setError('Invalid email/phone or password.');
     }
   };
 
@@ -40,19 +40,19 @@ export function StaffSignIn() {
 
       <form className="staff-form" onSubmit={handleSubmit}>
         <label className="staff-field-label" htmlFor="staff-email">
-          Work email
+          Email or phone
         </label>
         <div className="staff-input-wrap">
           <img src="/assets/staff/email-address.svg" alt="" width={22} height={22} />
           <input
             id="staff-email"
-            type="email"
+            type="text"
             className="staff-input"
-            placeholder="name@hospital.org"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email or phone number"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
             required
-            autoComplete="email"
+            autoComplete="username"
           />
         </div>
 

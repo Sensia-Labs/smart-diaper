@@ -58,10 +58,10 @@ export interface ParentBootstrapData {
 
 export const api = {
   // Auth
-  signInStaff: (email: string, password: string) =>
+  signInStaff: (identifier: string, password: string) =>
     request<{ user: StaffUser }>('/auth/staff/sign-in', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ identifier, password }),
     }),
   signUpParent: (name: string, email: string, password: string) =>
     request<{ account: ParentAccount }>('/auth/parent/sign-up', {

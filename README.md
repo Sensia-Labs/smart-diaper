@@ -74,17 +74,37 @@ The server refuses to start without a reachable `DATABASE_URL`.
 
 ## 3. Provision a staff account
 
-Clinical staff are provisioned by an administrator (no self-registration):
+Clinical staff are provisioned by an administrator (no self-registration).
+Staff sign in with **email or phone number**:
 
 ```bash
 cd server
 node scripts/create-staff.js \
   --name "Dr. Claire Vance" \
   --email claire.vance@hospital.org \
+  --phone "+1 555 010 1000" \
   --password "change-me" \
   --role "NICU Charge Nurse" \
   --add-baby NICU-B04-892 --weeks 29 --days 4
 ```
+
+### Free demo accounts (quick start)
+
+For a ready-to-run local environment, seed two demo accounts:
+
+```bash
+cd server
+npm run seed-demo
+```
+
+| Role   | Email / phone                    | Password    |
+|--------|----------------------------------|-------------|
+| Staff  | `claire.vance@hospital.org`      | `Staff@123` |
+| Staff  | `+1 555 010 1000` (phone login)  | `Staff@123` |
+| Parent | `parent@cini.health`             | `Parent@123` |
+
+`seed-demo` also creates one authorized NICU baby (with devices) and one parent
+baby so the dashboards show content.
 
 `--add-baby` creates a NICU baby and authorizes this staff member for it.
 Parents self-register in the app (see below).
