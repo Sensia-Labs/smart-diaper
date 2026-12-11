@@ -160,7 +160,9 @@ export function AuthorizedBabiesScreen() {
       ) : (
         <Card variant="staff">
           <div style={{ padding: 20, color: '#6b6c76', fontSize: 14 }}>
-            No authorized babies match "{query}".
+            {query.trim()
+              ? `No authorized babies match "${query}".`
+              : 'No other authorized babies.'}
           </div>
         </Card>
       )}

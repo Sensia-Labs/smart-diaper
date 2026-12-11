@@ -1,0 +1,177 @@
+-- =============================================================================
+-- CINI Smart Diaper — PostgreSQL schema
+-- -----------------------------------------------------------------------------
+-- A single-file schema for the CINI NICU + parent care app.
+-- Ids are stable human-readable TEXT primary keys that mirror the frontend mock
+-- data, so the seed can be loaded verbatim and the API contract stays 1:1.
+-- =============================================================================
+
+BEGIN;
+
+-- ---------------------------------------------------------------------------
+-- Staff & authorization scoping
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS staff_users (
+  id    TEXT PRIMARY KEY,
+  name  TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  role  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS babies (
+  id                 TEXT PRIMARY KEY,
+  gestational_weeks  INTEGER NOT NULL,
+  gestational_days   INTEGER NOT NULL,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Many-to-many: which staff members are authorized for which baby
+CREATE TABLE IF NOT EXISTS baby_staff (
+  baby_id  TEXT NOT NULL REFERENCES babies(id) ON DELETE CASCADE,
+  staff_id TEXT NOT NULL REFERENCES staff_users(id) ON DELETE CASCADE,
+  PRIMARY KEY (baby_id, staff_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- Devices
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS diaper_devices (
+  id                TEXT PRIMARY KEY,
+  baby_id           TEXT NOT NULL REFERENCES babies(id) ON DELETE CASCADE,
+  battery_pct       INTEGER NOT NULL,
+  ble_rssi_dbm      INTEGER,
+  connected         BOOLEAN NOT NULL DEFAULT false,
+  last_sync         TEXT NOT NULL,
+  moisture_level    TEXT NOT NULL CHECK (moisture_level IN ('dry', 'high')),
+  last_detected_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS garment_devices (
+  id             TEXT PRIMARY KEY,
+  baby_id        TEXT NOT NULL REFERENCES babies(id) ON DELETE CASCADE,
+  battery_pct    INTEGER NOT NULL,
+  connected      BOOLEAN NOT NULL DEFAULT false,
+  last_seen      TEXT NOT NULL,
+  temp_c         NUMERIC(4,1) NOT NULL,
+  spo2           INTEGER NOT NULL,
+  signal_quality TEXT NOT NULL
+);
+
+-- ---------------------------------------------------------------------------
+-- Alerts
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS alerts (
+  id               TEXT PRIMARY KEY,
+  baby_id          TEXT NOT NULL REFERENCES babies(id) ON DELETE CASCADE,
+  family           TEXT NOT NULL CHECK (family IN ('care', 'technical')),
+  title            TEXT NOT NULL,
+  detail           TEXT NOT NULL,
+  meta             TEXT NOT NULL,
+  raised_at        TEXT NOT NULL,
+  status           TEXT NOT NULL CHECK (status IN ('active', 'resolved')),
+  acknowledged_by  TEXT,
+  acknowledged_at  TEXT,
+  resolved_at      TEXT
+);
+
+-- ---------------------------------------------------------------------------
+-- Staff care records & moisture timeline
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS care_records (
+  id             TEXT PRIMARY KEY,
+  baby_id        TEXT NOT NULL REFERENCES babies(id) ON DELETE CASCADE,
+  diaper_changed BOOLEAN NOT NULL DEFAULT false,
+  diaper_checked BOOLEAN NOT NULL DEFAULT false,
+  skin_inspected BOOLEAN NOT NULL DEFAULT false,
+  saved_at       TEXT NOT NULL,
+  saved_by       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS moisture_points (
+  id                TEXT PRIMARY KEY,
+  baby_id           TEXT NOT NULL REFERENCES babies(id) ON DELETE CASCADE,
+  t                 TEXT NOT NULL,
+  relative_moisture INTEGER NOT NULL,
+  marker            TEXT CHECK (marker IN ('humidity', 'alert', 'changed')),
+  marker_label      TEXT
+);
+
+-- ---------------------------------------------------------------------------
+-- Parent app
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS parent_accounts (
+  id                TEXT PRIMARY KEY,
+  name              TEXT NOT NULL,
+  email             TEXT NOT NULL,
+  phone             TEXT NOT NULL,
+  role              TEXT NOT NULL,
+  shared_caregivers TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS parent_babies (
+  id                    TEXT PRIMARY KEY,
+  name                  TEXT NOT NULL,
+  age_months            INTEGER NOT NULL,
+  age_subtitle          TEXT NOT NULL,
+  birth_date_label      TEXT NOT NULL,
+  diaper_connected      BOOLEAN NOT NULL DEFAULT false,
+  diaper_battery_pct    INTEGER NOT NULL DEFAULT 0,
+  moisture_detected     BOOLEAN NOT NULL DEFAULT false,
+  moisture_detected_at  TEXT NOT NULL DEFAULT '',
+  last_changed_at       TEXT NOT NULL DEFAULT '',
+  last_changed_ago      TEXT NOT NULL DEFAULT '',
+  diaper_changes_today  INTEGER NOT NULL DEFAULT 0,
+  feeds_today           INTEGER NOT NULL DEFAULT 0,
+  sleep_today_label     TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS diaper_logs (
+  id           TEXT PRIMARY KEY,
+  baby_id      TEXT NOT NULL REFERENCES parent_babies(id) ON DELETE CASCADE,
+  type         TEXT NOT NULL CHECK (type IN ('Wet', 'Dirty', 'Both')),
+  time_label   TEXT NOT NULL,
+  skin_checked BOOLEAN NOT NULL DEFAULT false,
+  notes        TEXT,
+  logged_by    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS feed_logs (
+  id         TEXT PRIMARY KEY,
+  baby_id    TEXT NOT NULL REFERENCES parent_babies(id) ON DELETE CASCADE,
+  time_label TEXT NOT NULL,
+  amount_ml  INTEGER NOT NULL,
+  method     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sleep_logs (
+  id             TEXT PRIMARY KEY,
+  baby_id        TEXT NOT NULL REFERENCES parent_babies(id) ON DELETE CASCADE,
+  title          TEXT NOT NULL,
+  time_label     TEXT NOT NULL,
+  duration_label TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS parent_notifications (
+  id         TEXT PRIMARY KEY,
+  baby_id    TEXT NOT NULL REFERENCES parent_babies(id) ON DELETE CASCADE,
+  family     TEXT NOT NULL CHECK (family IN ('care', 'device')),
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  time_label TEXT NOT NULL,
+  grp        TEXT NOT NULL CHECK (grp IN ('TODAY', 'EARLIER')),
+  unread     BOOLEAN NOT NULL DEFAULT true,
+  icon       TEXT NOT NULL CHECK (icon IN ('diaper', 'book', 'bluetooth'))
+);
+
+-- Useful indexes
+CREATE INDEX IF NOT EXISTS idx_diaper_devices_baby   ON diaper_devices(baby_id);
+CREATE INDEX IF NOT EXISTS idx_garment_devices_baby  ON garment_devices(baby_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_baby_status    ON alerts(baby_id, status);
+CREATE INDEX IF NOT EXISTS idx_care_records_baby     ON care_records(baby_id);
+CREATE INDEX IF NOT EXISTS idx_moisture_points_baby  ON moisture_points(baby_id);
+CREATE INDEX IF NOT EXISTS idx_diaper_logs_baby      ON diaper_logs(baby_id);
+CREATE INDEX IF NOT EXISTS idx_feed_logs_baby        ON feed_logs(baby_id);
+CREATE INDEX IF NOT EXISTS idx_sleep_logs_baby       ON sleep_logs(baby_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_baby    ON parent_notifications(baby_id);
+
+COMMIT;

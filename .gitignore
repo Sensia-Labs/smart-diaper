@@ -7,6 +7,12 @@ dist-ssr/
 *.tsbuildinfo
 *.local
 
+# Environment (secrets) — commit only the .example files
+.env
+.env.local
+.env.*.local
+server/.env
+
 # Editor & OS
 .DS_Store
 .vscode/

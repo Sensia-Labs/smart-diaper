@@ -1,10 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import './parent.css';
-
-const TIME_OPTIONS = ['Today, 9:41 AM', 'Today, 9:15 AM', 'Today, 8:45 AM'];
 
 export function LogDiaperChangeScreen() {
   const navigate = useNavigate();
@@ -17,12 +15,22 @@ export function LogDiaperChangeScreen() {
   const [skinChecked, setSkinChecked] = useState(false);
   const [notes, setNotes] = useState('');
 
+  const timeOptions = useMemo(
+    () => [
+      `Today, ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`,
+      'Today, 9:15 AM',
+      'Today, 8:45 AM',
+    ],
+    [],
+  );
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     logDiaperChange({
       babyId: baby.id,
       type: diaperType,
-      timeLabel: TIME_OPTIONS[timeIdx],
+      timeLabel: timeOptions[timeIdx],
+      isNow: timeIdx === 0,
       skinChecked,
       notes,
     });
@@ -77,12 +85,12 @@ export function LogDiaperChangeScreen() {
             type="button"
             className="parent-input-wrap"
             style={{ width: '100%', height: 60, cursor: 'pointer', justifyContent: 'space-between' }}
-            onClick={() => setTimeIdx((i) => (i + 1) % TIME_OPTIONS.length)}
+            onClick={() => setTimeIdx((i) => (i + 1) % timeOptions.length)}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <img src="/assets/parent/clock-field.svg" alt="" width={22} height={22} />
               <span style={{ fontSize: 15, fontWeight: 500, color: '#101117' }}>
-                {TIME_OPTIONS[timeIdx]}
+                {timeOptions[timeIdx]}
               </span>
             </span>
             <img src="/assets/parent/down-field.svg" alt="" width={18} height={18} />

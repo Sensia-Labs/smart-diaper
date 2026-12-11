@@ -27,8 +27,8 @@ export function ParentHomeScreen() {
   const baby =
     parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
   const firstName = parentAccount.name.split(' ')[0] || 'Maya';
-  const latestDiaper = diaperLogs.find((d) => d.babyId === baby.id) ?? diaperLogs[0];
-  const latestFeed = feedLogs.find((f) => f.babyId === baby.id) ?? feedLogs[0];
+  const latestDiaper = diaperLogs.find((d) => d.babyId === baby.id);
+  const latestFeed = feedLogs.find((f) => f.babyId === baby.id);
 
   return (
     <ParentShell activeTab="home">
@@ -194,7 +194,9 @@ export function ParentHomeScreen() {
                 Feeding logged
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {latestFeed ? `${latestFeed.timeLabel} · ${latestFeed.amountMl} ml` : '7:05 AM · 120 ml'}
+                {latestFeed
+                  ? `${latestFeed.timeLabel} · ${latestFeed.amountMl} ml`
+                  : 'No feeding logged yet'}
               </span>
             </span>
             <img src="/assets/parent/chev-muted.svg" alt="" width={16} height={16} />

@@ -150,7 +150,11 @@ export function SmartDiaperTimelineScreen() {
 
       {savedNotice && (
         <Card variant="staff-pinned">
-          <div style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div
+            style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 10 }}
+            role="status"
+            aria-live="polite"
+          >
             <img src="/assets/staff/normal.svg" alt="" width={18} height={18} />
             <span style={{ fontSize: 14, fontWeight: 600 }}>{savedNotice}</span>
           </div>

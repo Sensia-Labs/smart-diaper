@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CINI Smart Diaper</string>
+    <string name="title_activity_main">CINI Smart Diaper</string>
+    <string name="package_name">com.cini.smartdiaper</string>
+    <string name="custom_url_scheme">com.cini.smartdiaper</string>
+</resources>

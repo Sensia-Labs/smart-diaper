@@ -145,9 +145,13 @@ export function AlertCenterScreen() {
           <Card key={a.id} variant="staff">
             <div className="alert-card">
               <div className="alert-card__top">
-                <span className="alert-badge alert-badge--tech">
+                <span
+                  className={`alert-badge ${
+                    a.family === 'care' ? 'alert-badge--care' : 'alert-badge--tech'
+                  }`}
+                >
                   <img src="/assets/staff/normal.svg" alt="" width={16} height={16} />
-                  <span>RESOLVED</span>
+                  <span>{a.family === 'care' ? 'CARE' : 'TECHNICAL'} · RESOLVED</span>
                 </span>
                 <span className="alert-card__time staff-mono">{a.resolvedAt ?? a.raisedAt}</span>
               </div>

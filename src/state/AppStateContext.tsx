@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { api } from '../api/client';
 import {
   INITIAL_ALERTS,
   INITIAL_BABIES,
@@ -92,6 +93,7 @@ interface AppStateContextValue {
     babyId: string;
     type: 'Wet' | 'Dirty' | 'Both';
     timeLabel: string;
+    isNow?: boolean;
     skinChecked: boolean;
     notes?: string;
   }) => void;
@@ -110,7 +112,7 @@ const AppStateContext = createContext<AppStateContextValue | null>(null);
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   // Staff state (start authenticated as Dr. Claire Vance so 01 Authorized babies is immediately usable; 00 Sign in is reachable via Sign out or /staff/sign-in)
   const [staffUser, setStaffUser] = useState<StaffUser | null>(STAFF_USERS[0]);
-  const [babies] = useState<Baby[]>(INITIAL_BABIES);
+  const [babies, setBabies] = useState<Baby[]>(INITIAL_BABIES);
   const [selectedBabyId, setSelectedBabyId] = useState<string>('NICU-B04-892');
   const [diapers, setDiapers] = useState<DiaperDevice[]>(INITIAL_DIAPERS);
   const [garments, setGarments] = useState<GarmentDevice[]>(INITIAL_GARMENTS);
@@ -129,6 +131,34 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [parentNotifications, setParentNotifications] = useState<ParentNotification[]>(
     INITIAL_PARENT_NOTIFICATIONS,
   );
+
+  // Hydrate from the fullstack API when reachable; otherwise keep bundled mock data.
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .fetchBootstrap()
+      .then((data) => {
+        if (cancelled) return;
+        setBabies(data.babies);
+        setDiapers(data.diapers);
+        setGarments(data.garments);
+        setAlerts(data.alerts);
+        setCareRecords(data.careRecords);
+        setMoisturePoints(data.moisturePoints);
+        setParentAccount(data.parentAccount);
+        setParentBabies(data.parentBabies);
+        setDiaperLogs(data.diaperLogs);
+        setFeedLogs(data.feedLogs);
+        setSleepLogs(data.sleepLogs);
+        setParentNotifications(data.parentNotifications);
+      })
+      .catch(() => {
+        // API unreachable — keep the bundled demo data.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const authorizedBabies = useMemo(() => {
     if (!staffUser) return [];
@@ -184,6 +214,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           : a,
       ),
     );
+    api.acknowledgeAlert(alertId, who).catch(() => {});
   };
 
   const saveCareRecord: AppStateContextValue['saveCareRecord'] = ({
@@ -234,6 +265,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       );
     }
 
+    api
+      .saveCareRecord({ babyId, diaperChanged, diaperChecked, skinInspected, savedBy })
+      .catch(() => {});
+
     return record;
   };
 
@@ -274,6 +309,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         ),
       );
     }
+    api.pairOrSwapSensor({ babyId, deviceType, newSensorId }).catch(() => {});
   };
 
   const signInParent = (name?: string, email?: string) => {
@@ -293,6 +329,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const updateParentAccount = (updates: Partial<ParentAccount>) => {
     setParentAccount((prev) => ({ ...prev, ...updates }));
+    api.updateParentAccount(updates).catch(() => {});
   };
 
   const selectParentBaby = (babyId: string) => {
@@ -305,10 +342,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     babyId,
     type,
     timeLabel,
+    isNow = false,
     skinChecked,
     notes,
   }) => {
-    const displayTime = timeLabel === 'Today, 9:41 AM' ? formatTime12() : timeLabel;
+    const displayTime = isNow ? formatTime12() : timeLabel;
     const entry: DiaperLog = {
       id: `dl-${Date.now()}`,
       babyId,
@@ -332,6 +370,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           : b,
       ),
     );
+    api
+      .logDiaperChange({ babyId, type, timeLabel: displayTime, skinChecked, notes })
+      .catch(() => {});
   };
 
   const logFeedOrSleep: AppStateContextValue['logFeedOrSleep'] = ({
@@ -368,16 +409,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         ...prev,
       ]);
     }
+    api.logFeedOrSleep({ babyId, kind, detail, amountMl }).catch(() => {});
   };
 
   const markNotificationRead = (id: string) => {
     setParentNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, unread: false } : n)),
     );
+    api.markNotificationsRead(id).catch(() => {});
   };
 
   const markAllNotificationsRead = () => {
     setParentNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+    api.markNotificationsRead().catch(() => {});
   };
 
   const unreadNotificationCount = useMemo(
