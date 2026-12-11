@@ -37,8 +37,8 @@ function RequireStaff({ children }: { children: React.ReactNode }) {
 }
 
 function RequireParent({ children }: { children: React.ReactNode }) {
-  const { parentSignedIn } = useAppState();
-  if (!parentSignedIn) {
+  const { parentAccount } = useAppState();
+  if (!parentAccount) {
     return <Navigate to="/parent/sign-in" replace />;
   }
   return <>{children}</>;

@@ -1,10 +1,10 @@
 # CINI Smart Diaper
 
-A fullstack, cross-platform prototype for **CINI (Care Intelligence for Neonates & Infants)** — a smart-diaper monitoring app for NICU clinical staff and parents.
+A fullstack, cross-platform app for **CINI (Care Intelligence for Neonates & Infants)** — a smart-diaper monitoring app for NICU clinical staff and parents. Built from scratch as a real, data-driven application (no bundled demo/mock data): the PostgreSQL database is the single source of truth.
 
-- **Staff app** (NICU workspace): authorized-baby list, live diaper/garment dashboard, moisture timeline, alert center, care records, and device pairing.
-- **Parent app**: diaper care, log a change, care journal, notifications, and family profile.
-- **Backend**: Node.js + Express REST API with a PostgreSQL database (or an in-memory fallback for local demos).
+- **Staff app** (NICU workspace): authorized-baby list, diaper/garment dashboard, moisture timeline, alert center, care records, and device pairing.
+- **Parent app**: create an account, add baby profiles, log diaper care / feeds / sleep, notifications, and a family profile.
+- **Backend**: Node.js + Express REST API backed by PostgreSQL (scrypt password hashing).
 - **Mobile**: the same web app wrapped with [Capacitor](https://capacitorjs.com) into native iOS and Android projects.
 
 ---
@@ -16,15 +16,14 @@ smart-diaper/
 ├─ src/                 # React + TypeScript frontend (Vite)
 │  ├─ apps/staff/       # NICU staff screens
 │  ├─ apps/parent/      # Parent screens
-│  ├─ api/client.ts     # typed REST client (offline-first)
-│  ├─ state/            # global app state (hydrates from the API)
-│  └─ data/mockData.ts  # bundled demo data (fallback)
+│  ├─ api/client.ts     # typed REST client
+│  ├─ state/            # global app state (data-driven)
+│  └─ types/            # shared TypeScript types
 ├─ server/              # Node + Express API
-│  ├─ src/              # routes, store, db helpers
-│  └─ scripts/          # db-setup
+│  ├─ src/              # routes, store, auth, db helpers
+│  └─ scripts/          # db-setup + create-staff
 ├─ database/
-│  ├─ schema.sql        # PostgreSQL tables
-│  └─ seed.sql          # seed data
+│  └─ schema.sql        # PostgreSQL tables (no seed data)
 ├─ android/             # Capacitor Android project (build APK here)
 ├─ ios/                 # Capacitor iOS project (build on a Mac)
 ├─ capacitor.config.ts  # Capacitor config
@@ -33,21 +32,31 @@ smart-diaper/
 
 ---
 
-## 1. Run the web app
+## 1. PostgreSQL (required)
 
-```bash
-npm install
-npm run dev
-```
+The app starts with an **empty database** — there is no seed data.
 
-Open the printed URL (default `http://localhost:5173`). The app runs on its bundled demo data until you start the API.
+1. Install PostgreSQL and create a database:
 
-Production build:
+   ```sql
+   CREATE DATABASE cini_smart_diaper;
+   ```
 
-```bash
-npm run build      # outputs to dist/
-npm run preview    # serve the built bundle
-```
+2. Copy `server/.env.example` to `server/.env` and set your connection string:
+
+   ```dotenv
+   DATABASE_URL=postgres://postgres:yourpassword@localhost:5432/cini_smart_diaper
+   ```
+
+3. Apply the schema:
+
+   ```bash
+   npm run db:setup          # from the repo root
+   # or: cd server && npm run db:setup
+   ```
+
+   The server also applies `database/schema.sql` automatically when
+   `AUTO_MIGRATE=true` (the default).
 
 ---
 
@@ -56,56 +65,38 @@ npm run preview    # serve the built bundle
 ```bash
 cd server
 npm install
-npm start          # http://localhost:4000
+npm start                   # http://localhost:4000
 ```
 
-The API runs in two modes, selected automatically:
-
-| Mode       | When                                        | Notes                                        |
-|------------|---------------------------------------------|----------------------------------------------|
-| `postgres` | `DATABASE_URL` is set and reachable         | Auto-applies schema + seed on startup        |
-| `memory`   | no `DATABASE_URL`, or DB unreachable        | In-memory copy of the seed (works offline)   |
-
-Config lives in `server/.env` (copy `server/.env.example` first).
+The server refuses to start without a reachable `DATABASE_URL`.
 
 ---
 
-## 3. PostgreSQL setup
+## 3. Provision a staff account
 
-1. Install PostgreSQL and create a database:
+Clinical staff are provisioned by an administrator (no self-registration):
 
-   ```sql
-   CREATE DATABASE cini_smart_diaper;
-   ```
+```bash
+cd server
+node scripts/create-staff.js \
+  --name "Dr. Claire Vance" \
+  --email claire.vance@hospital.org \
+  --password "change-me" \
+  --role "NICU Charge Nurse" \
+  --add-baby NICU-B04-892 --weeks 29 --days 4
+```
 
-2. Copy `server/.env.example` to `server/.env` and set your connection string, e.g.:
-
-   ```dotenv
-   DATABASE_URL=postgres://postgres:yourpassword@localhost:5432/cini_smart_diaper
-   ```
-
-3. Apply the schema + seed (idempotent):
-
-   ```bash
-   npm run db:setup        # from the repo root
-   # or: cd server && npm run db:setup
-   ```
-
-   The server also applies `database/schema.sql` + `database/seed.sql` automatically
-   when `AUTO_MIGRATE=true` (the default).
+`--add-baby` creates a NICU baby and authorizes this staff member for it.
+Parents self-register in the app (see below).
 
 ---
 
-## 4. Frontend ↔ API wiring
+## 4. Run the web app
 
-The frontend is **offline-first**:
-
-- On load it calls `GET /api/bootstrap` and replaces the demo data with the server
-  snapshot when the API is reachable.
-- Every mutation (acknowledge alert, save care record, log a diaper change, mark
-  notifications read, edit profile, pair a sensor) is applied optimistically and
-  then POSTed to the API.
-- If the server is down, the app simply keeps working on the bundled mock data.
+```bash
+npm install
+npm run dev                 # http://localhost:5173
+```
 
 Set the API base URL in a frontend `.env` (copy `.env.example`):
 
@@ -113,16 +104,24 @@ Set the API base URL in a frontend `.env` (copy `.env.example`):
 VITE_API_URL=http://localhost:4000/api
 ```
 
-### API endpoints
+Production build: `npm run build` (outputs `dist/`).
+
+---
+
+## 5. API endpoints
 
 | Method | Path                              | Description                          |
 |--------|-----------------------------------|--------------------------------------|
-| GET    | `/api/health`                     | Health + storage mode                |
-| GET    | `/api/bootstrap`                  | Full initial dataset (one call)      |
-| POST   | `/api/staff/sign-in`              | Staff sign-in                        |
+| GET    | `/api/health`                     | Health check                         |
+| POST   | `/api/auth/staff/sign-in`         | Staff sign-in (email + password)     |
+| POST   | `/api/auth/parent/sign-up`        | Parent account creation              |
+| POST   | `/api/auth/parent/sign-in`        | Parent sign-in (email + password)    |
+| GET    | `/api/staff/bootstrap?staffId=`   | Staff's authorized babies + data     |
+| GET    | `/api/parent/bootstrap?accountId=`| Parent's account + babies + logs     |
 | POST   | `/api/alerts/:id/acknowledge`     | Acknowledge an alert                 |
 | POST   | `/api/care-records`               | Save a care record                   |
 | POST   | `/api/devices/pair`               | Pair / swap a sensor                 |
+| POST   | `/api/parent/babies`              | Add a baby profile                   |
 | POST   | `/api/parent/diaper-logs`         | Log a diaper change                  |
 | POST   | `/api/parent/feed-sleep`          | Log a feed or sleep                  |
 | POST   | `/api/parent/notifications/read`  | Mark notifications read              |
@@ -130,72 +129,51 @@ VITE_API_URL=http://localhost:4000/api
 
 ---
 
-## 5. Mobile (iOS + Android via Capacitor)
+## 6. Mobile (iOS + Android via Capacitor)
 
-The native projects (`android/`, `ios/`) are already scaffolded. After any change to
-the web app, rebuild and re-sync:
+The native projects (`android/`, `ios/`) are already scaffolded. After any web
+change:
 
 ```bash
 npm run build
-npx cap sync            # copies dist/ + updates both native projects
+npx cap sync
 ```
 
 ### Android — build an APK
 
-Prerequisites: **Java 21**, **Android Studio / Android SDK** (or just the SDK +
-command-line tools), and `ANDROID_HOME` set.
+Prerequisites: **Java 21**, **Android Studio / Android SDK**, `ANDROID_HOME` set.
 
 ```bash
 npm run build
 npx cap sync android
-npx cap open android          # opens in Android Studio
+npx cap open android            # opens Android Studio
 ```
 
-Then in Android Studio: **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-Command-line alternative (debug APK):
-
-```bash
-cd android
-./gradlew assembleDebug       # Windows: gradlew.bat assembleDebug
-```
+Then **Build → Build Bundle(s) / APK(s) → Build APK(s)** (or
+`cd android && gradlew.bat assembleDebug`).
 
 ### iOS — run on a physical iPhone
 
-> iOS builds **require a Mac with Xcode** (Apple's toolchain does not run on
-> Windows/Linux). The `ios/` folder is ready; open it on a Mac.
+> Requires a **Mac with Xcode**.
 
 ```bash
 npm run build
 npx cap sync ios
-npx cap open ios              # opens ios/App in Xcode
+npx cap open ios                # opens ios/App in Xcode
 ```
 
-In Xcode:
+Set your signing team, pick a unique bundle id, connect your iPhone, and Run.
 
-1. Select the **App** target and your signing team (Xcode → Signing & Capabilities).
-2. Change the bundle id to a unique one (e.g. `com.yourname.smartdiaper`) if needed.
-3. Connect your iPhone via USB (or use wireless debugging), select it as the run
-   destination, and press **Run** (⌘R).
+### Reaching the API from a device
 
-### Reaching the API from a physical device
-
-On a phone, `localhost` points to the phone itself. Set `VITE_API_URL` to your
-computer's LAN IP before building, e.g.:
-
-```dotenv
-VITE_API_URL=http://192.168.1.50:4000/api
-```
-
-Keep the phone and computer on the same network, and run the backend with
-`npm run api`.
+Set `VITE_API_URL=http://<your-computer-LAN-IP>:4000/api` before building, keep
+phone and computer on the same network, and run the backend.
 
 ---
 
 ## Notes
 
-- **Vigilance aid only.** This prototype is non-diagnostic and does not replace
-  clinical assessment or NICU monitors.
-- The demo ships with a seeded staff account (`claire.vance@hospital.org`) and a
-  parent account (`maya.morgan@email.com`).
+- **Vigilance aid only.** Non-diagnostic; does not replace clinical assessment
+  or NICU monitors.
+- Passwords are stored as scrypt hashes with a per-user salt. Production would
+  add JWT sessions, rate limiting, and HTTPS.

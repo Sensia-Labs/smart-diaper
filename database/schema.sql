@@ -12,10 +12,12 @@ BEGIN;
 -- Staff & authorization scoping
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS staff_users (
-  id    TEXT PRIMARY KEY,
-  name  TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE,
-  role  TEXT NOT NULL
+  id            TEXT PRIMARY KEY,
+  name          TEXT NOT NULL,
+  email         TEXT NOT NULL UNIQUE,
+  role          TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS babies (
@@ -102,18 +104,21 @@ CREATE TABLE IF NOT EXISTS moisture_points (
 CREATE TABLE IF NOT EXISTS parent_accounts (
   id                TEXT PRIMARY KEY,
   name              TEXT NOT NULL,
-  email             TEXT NOT NULL,
-  phone             TEXT NOT NULL,
-  role              TEXT NOT NULL,
-  shared_caregivers TEXT NOT NULL
+  email             TEXT NOT NULL UNIQUE,
+  phone             TEXT NOT NULL DEFAULT '',
+  role              TEXT NOT NULL DEFAULT 'Parent',
+  shared_caregivers TEXT NOT NULL DEFAULT '',
+  password_hash     TEXT NOT NULL,
+  password_salt     TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS parent_babies (
   id                    TEXT PRIMARY KEY,
+  account_id            TEXT NOT NULL REFERENCES parent_accounts(id) ON DELETE CASCADE,
   name                  TEXT NOT NULL,
-  age_months            INTEGER NOT NULL,
-  age_subtitle          TEXT NOT NULL,
-  birth_date_label      TEXT NOT NULL,
+  age_months            INTEGER NOT NULL DEFAULT 0,
+  age_subtitle          TEXT NOT NULL DEFAULT '',
+  birth_date_label      TEXT NOT NULL DEFAULT '',
   diaper_connected      BOOLEAN NOT NULL DEFAULT false,
   diaper_battery_pct    INTEGER NOT NULL DEFAULT 0,
   moisture_detected     BOOLEAN NOT NULL DEFAULT false,
@@ -173,5 +178,6 @@ CREATE INDEX IF NOT EXISTS idx_diaper_logs_baby      ON diaper_logs(baby_id);
 CREATE INDEX IF NOT EXISTS idx_feed_logs_baby        ON feed_logs(baby_id);
 CREATE INDEX IF NOT EXISTS idx_sleep_logs_baby       ON sleep_logs(baby_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_baby    ON parent_notifications(baby_id);
+CREATE INDEX IF NOT EXISTS idx_parent_babies_account ON parent_babies(account_id);
 
 COMMIT;

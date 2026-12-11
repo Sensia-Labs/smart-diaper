@@ -21,14 +21,106 @@ export function ParentHomeScreen() {
     diaperLogs,
     feedLogs,
     unreadNotificationCount,
+    createParentBaby,
   } = useAppState();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newBirthDate, setNewBirthDate] = useState('');
 
-  const baby =
-    parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
-  const firstName = parentAccount.name.split(' ')[0] || 'Maya';
+  const baby = parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
+  const firstName = parentAccount?.name.split(' ')[0] || 'Parent';
+
+  const handleAddBaby = async () => {
+    const ok = await createParentBaby(newName, newBirthDate.trim() || undefined);
+    if (ok) {
+      setAddOpen(false);
+      setNewName('');
+      setNewBirthDate('');
+    }
+  };
+
+  if (!baby) {
+    return (
+      <ParentShell activeTab="home">
+        <div className="parent-top">
+          <div>
+            <p className="parent-caps">{getTimeOfDayGreeting()}</p>
+            <h1 className="parent-greeting">Hello, {firstName}.</h1>
+          </div>
+        </div>
+        <Card variant="parent-sage">
+          <div className="diaper-update-card">
+            <div className="diaper-update-card__top">
+              <p className="diaper-update-card__label" style={{ color: '#101117' }}>
+                GETTING STARTED
+              </p>
+              <img src="/assets/parent/heart-sage.svg" alt="" width={22} height={22} />
+            </div>
+            <h2 className="diaper-update-card__headline">Add your first baby</h2>
+            <p className="diaper-update-card__body" style={{ color: '#70727a' }}>
+              Create a baby profile to start logging diaper care, feeds and sleep.
+            </p>
+            <PillButton variant="parent-lime" size="lg" onClick={() => setAddOpen(true)}>
+              Add baby
+            </PillButton>
+          </div>
+        </Card>
+        {renderAddBabySheet()}
+      </ParentShell>
+    );
+  }
+
   const latestDiaper = diaperLogs.find((d) => d.babyId === baby.id);
   const latestFeed = feedLogs.find((f) => f.babyId === baby.id);
+
+  function renderAddBabySheet() {
+    return (
+      addOpen && (
+        <div className="sheet-backdrop" role="dialog" aria-modal="true" onClick={() => setAddOpen(false)}>
+          <div className="care-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="care-sheet__handle" />
+            <h2 className="care-sheet__title" style={{ fontSize: 22 }}>
+              Add baby
+            </h2>
+            <label className="parent-field-label" htmlFor="new-baby-name">
+              Baby's name
+            </label>
+            <div className="parent-input-wrap">
+              <input
+                id="new-baby-name"
+                type="text"
+                className="parent-input"
+                placeholder="e.g. Noah"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+            </div>
+            <label className="parent-field-label" htmlFor="new-baby-birth">
+              Birth date (optional)
+            </label>
+            <div className="parent-input-wrap">
+              <input
+                id="new-baby-birth"
+                type="text"
+                className="parent-input"
+                placeholder="e.g. 1 February"
+                value={newBirthDate}
+                onChange={(e) => setNewBirthDate(e.target.value)}
+              />
+            </div>
+            <PillButton
+              variant="parent-lime"
+              disabled={!newName.trim()}
+              onClick={handleAddBaby}
+            >
+              Save baby
+            </PillButton>
+          </div>
+        </div>
+      )
+    );
+  }
 
   return (
     <ParentShell activeTab="home">
@@ -44,12 +136,7 @@ export function ParentHomeScreen() {
           aria-label={`Notifications (${unreadNotificationCount} unread)`}
           onClick={() => navigate('/parent/updates')}
         >
-          <img
-            src="/assets/parent/notifications-button.svg"
-            alt=""
-            width={48}
-            height={48}
-          />
+          <img src="/assets/parent/notifications-button.svg" alt="" width={48} height={48} />
           {unreadNotificationCount > 0 && <span className="parent-unread-badge" aria-hidden="true" />}
         </button>
       </div>
@@ -70,14 +157,14 @@ export function ParentHomeScreen() {
               {baby.name}
             </span>
             <span className="parent-baby-btn__meta" style={{ display: 'block' }}>
-              {baby.ageSubtitle}
+              {baby.ageSubtitle || baby.birthDateLabel}
             </span>
           </span>
           <img src="/assets/parent/down-chevron.svg" alt="" width={20} height={20} />
         </button>
       </Card>
 
-      {/* Diaper update card (peach while moisture detected, calm all-clear otherwise) */}
+      {/* Diaper update card */}
       {baby.moistureDetected ? (
         <Card variant="parent-peach">
           <div className="diaper-update-card">
@@ -87,8 +174,7 @@ export function ParentHomeScreen() {
             </div>
             <h2 className="diaper-update-card__headline">Time for a fresh start.</h2>
             <p className="diaper-update-card__body">
-              Moisture detected at {baby.moistureDetectedAt}. Check {baby.name}’s diaper when you
-              can.
+              Moisture detected at {baby.moistureDetectedAt}. Check {baby.name}’s diaper when you can.
             </p>
             <PillButton
               variant="parent-lime"
@@ -111,7 +197,9 @@ export function ParentHomeScreen() {
             </div>
             <h2 className="diaper-update-card__headline">All clear for now.</h2>
             <p className="diaper-update-card__body" style={{ color: '#70727a' }}>
-              Last changed at {baby.lastChangedAt}. Everything looks comfortable.
+              {baby.lastChangedAt
+                ? `Last changed at ${baby.lastChangedAt}. Everything looks comfortable.`
+                : 'No diaper changes logged yet.'}
             </p>
             <PillButton
               variant="parent-lime"
@@ -128,11 +216,7 @@ export function ParentHomeScreen() {
       {/* Today, at a glance */}
       <div className="parent-section-head">
         <h2 className="parent-section-title">Today, at a glance</h2>
-        <button
-          type="button"
-          className="parent-section-link"
-          onClick={() => navigate('/parent/journal')}
-        >
+        <button type="button" className="parent-section-link" onClick={() => navigate('/parent/journal')}>
           View journal
         </button>
       </div>
@@ -147,7 +231,7 @@ export function ParentHomeScreen() {
           <p className="parent-stat-tile__label">Feeds</p>
         </div>
         <div className="parent-stat-tile parent-stat-tile--peach">
-          <p className="parent-stat-tile__num">{baby.sleepTodayLabel}</p>
+          <p className="parent-stat-tile__num">{baby.sleepTodayLabel || '—'}</p>
           <p className="parent-stat-tile__label">Sleep</p>
         </div>
       </div>
@@ -159,11 +243,7 @@ export function ParentHomeScreen() {
 
       <Card variant="parent">
         <div>
-          <button
-            type="button"
-            className="parent-list-row"
-            onClick={() => navigate('/parent/journal')}
-          >
+          <button type="button" className="parent-list-row" onClick={() => navigate('/parent/journal')}>
             <span className="parent-chip-44 parent-chip-44--sage">
               <img src="/assets/parent/diaper-sage.svg" alt="" width={22} height={22} />
             </span>
@@ -172,7 +252,7 @@ export function ParentHomeScreen() {
                 Diaper changed
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {latestDiaper?.timeLabel ?? baby.lastChangedAt} ·{' '}
+                {latestDiaper?.timeLabel ?? baby.lastChangedAt ?? 'No change logged yet'}{' · '}
                 {latestDiaper?.loggedBy ?? 'Logged by you'}
               </span>
             </span>
@@ -181,11 +261,7 @@ export function ParentHomeScreen() {
 
           <div style={{ height: 1, background: '#ecedef', margin: '0 16px' }} />
 
-          <button
-            type="button"
-            className="parent-list-row"
-            onClick={() => navigate('/parent/journal')}
-          >
+          <button type="button" className="parent-list-row" onClick={() => navigate('/parent/journal')}>
             <span className="parent-chip-44 parent-chip-44--mint">
               <img src="/assets/parent/feed-mint.svg" alt="" width={22} height={22} />
             </span>
@@ -194,9 +270,7 @@ export function ParentHomeScreen() {
                 Feeding logged
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {latestFeed
-                  ? `${latestFeed.timeLabel} · ${latestFeed.amountMl} ml`
-                  : 'No feeding logged yet'}
+                {latestFeed ? `${latestFeed.timeLabel} · ${latestFeed.amountMl} ml` : 'No feeding logged yet'}
               </span>
             </span>
             <img src="/assets/parent/chev-muted.svg" alt="" width={16} height={16} />
@@ -237,14 +311,24 @@ export function ParentHomeScreen() {
                 </span>
                 <span style={{ flex: 1, textAlign: 'left' }}>
                   <strong style={{ display: 'block', fontSize: 16 }}>{b.name}</strong>
-                  <span style={{ fontSize: 13, color: '#70727a' }}>{b.ageSubtitle}</span>
+                  <span style={{ fontSize: 13, color: '#70727a' }}>{b.ageSubtitle || b.birthDateLabel}</span>
                 </span>
               </button>
             ))}
+            <PillButton
+              variant="parent-outline"
+              onClick={() => {
+                setSwitcherOpen(false);
+                setAddOpen(true);
+              }}
+            >
+              Add another baby
+            </PillButton>
           </div>
         </div>
       )}
+
+      {renderAddBabySheet()}
     </ParentShell>
   );
 }
-

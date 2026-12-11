@@ -26,10 +26,8 @@ export async function canConnect(pool) {
   }
 }
 
-/** Apply schema.sql + seed.sql (idempotent: schema uses IF NOT EXISTS, seed truncates). */
+/** Apply schema.sql (idempotent: CREATE TABLE IF NOT EXISTS). No seed data. */
 export async function migrate(pool) {
   const schema = readFileSync(join(__dirname, '..', '..', 'database', 'schema.sql'), 'utf8');
-  const seed = readFileSync(join(__dirname, '..', '..', 'database', 'seed.sql'), 'utf8');
   await pool.query(schema);
-  await pool.query(seed);
 }

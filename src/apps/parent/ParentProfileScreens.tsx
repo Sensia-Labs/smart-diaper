@@ -6,12 +6,7 @@ import { ParentShell } from './ParentShell';
 
 export function ParentProfileScreen() {
   const navigate = useNavigate();
-  const {
-    parentAccount,
-    parentBabies,
-    selectedParentBabyId,
-    signOutParent,
-  } = useAppState();
+  const { parentAccount, parentBabies, selectedParentBabyId, signOutParent } = useAppState();
   const baby =
     parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
   const [infoSheet, setInfoSheet] = useState<string | null>(null);
@@ -23,15 +18,15 @@ export function ParentProfileScreen() {
         <p className="parent-subtitle">Your space, your people, your preferences.</p>
       </div>
 
-      {/* Parent lime account card */}
+      {/* Parent account card */}
       <Card variant="parent-lime">
         <div style={{ padding: 20, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 24, lineHeight: '34px', fontWeight: 700, letterSpacing: -0.4 }}>
-              {parentAccount.name}
+              {parentAccount?.name ?? 'Parent'}
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 14, color: '#101117' }}>
-              {parentAccount.role} · {parentAccount.email}
+              {parentAccount?.role ?? 'Parent'} · {parentAccount?.email ?? ''}
             </p>
           </div>
           <button
@@ -50,27 +45,49 @@ export function ParentProfileScreen() {
       </p>
 
       <Card variant="parent">
-        <button
-          type="button"
-          className="parent-list-row"
-          style={{ padding: 16 }}
-          onClick={() =>
-            setInfoSheet(`${baby.name} · ${baby.ageMonths} months (${baby.birthDateLabel}).`)
-          }
-        >
-          <span className="parent-chip-44 parent-chip-44--peach">
-            <img src="/assets/parent/heart-sage.svg" alt="" width={22} height={22} />
-          </span>
-          <span style={{ flex: 1 }}>
-            <span className="parent-list-row__title" style={{ display: 'block', fontSize: 17 }}>
-              {baby.name}’s profile
+        {baby ? (
+          <button
+            type="button"
+            className="parent-list-row"
+            style={{ padding: 16 }}
+            onClick={() =>
+              setInfoSheet(`${baby.name} · ${baby.ageMonths} months${baby.birthDateLabel ? ` (${baby.birthDateLabel})` : ''}.`)
+            }
+          >
+            <span className="parent-chip-44 parent-chip-44--peach">
+              <img src="/assets/parent/heart-sage.svg" alt="" width={22} height={22} />
             </span>
-            <span className="parent-list-row__sub" style={{ display: 'block' }}>
-              {baby.ageMonths} months · {baby.birthDateLabel}
+            <span style={{ flex: 1 }}>
+              <span className="parent-list-row__title" style={{ display: 'block', fontSize: 17 }}>
+                {baby.name}’s profile
+              </span>
+              <span className="parent-list-row__sub" style={{ display: 'block' }}>
+                {baby.ageSubtitle || baby.birthDateLabel || 'Your little one'}
+              </span>
             </span>
-          </span>
-          <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
-        </button>
+            <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="parent-list-row"
+            style={{ padding: 16 }}
+            onClick={() => navigate('/parent/home')}
+          >
+            <span className="parent-chip-44 parent-chip-44--peach">
+              <img src="/assets/parent/heart-sage.svg" alt="" width={22} height={22} />
+            </span>
+            <span style={{ flex: 1 }}>
+              <span className="parent-list-row__title" style={{ display: 'block', fontSize: 17 }}>
+                Add a baby
+              </span>
+              <span className="parent-list-row__sub" style={{ display: 'block' }}>
+                No baby profile yet — add one from Home.
+              </span>
+            </span>
+            <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
+          </button>
+        )}
       </Card>
 
       {/* Family and device settings */}
@@ -81,7 +98,7 @@ export function ParentProfileScreen() {
             className="parent-list-row"
             style={{ padding: '14px 16px' }}
             onClick={() =>
-              setInfoSheet(`Shared caregivers: ${parentAccount.sharedCaregivers}.`)
+              setInfoSheet(`Shared caregivers: ${parentAccount?.sharedCaregivers || 'None added yet'}.`)
             }
           >
             <img src="/assets/parent/users.svg" alt="" width={22} height={22} />
@@ -90,7 +107,7 @@ export function ParentProfileScreen() {
                 Shared caregivers
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {parentAccount.sharedCaregivers}
+                {parentAccount?.sharedCaregivers || 'None added yet'}
               </span>
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
@@ -109,7 +126,7 @@ export function ParentProfileScreen() {
                 Connected devices
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {baby.name}’s diaper sensor
+                {baby ? `${baby.name}’s diaper sensor` : 'No device paired yet'}
               </span>
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
@@ -218,10 +235,10 @@ export function ParentProfileScreen() {
 export function EditParentProfileScreen() {
   const navigate = useNavigate();
   const { parentAccount, updateParentAccount } = useAppState();
-  const [name, setName] = useState(parentAccount.name);
-  const [email, setEmail] = useState(parentAccount.email);
-  const [phone, setPhone] = useState(parentAccount.phone);
-  const [role, setRole] = useState(parentAccount.role);
+  const [name, setName] = useState(parentAccount?.name ?? '');
+  const [email, setEmail] = useState(parentAccount?.email ?? '');
+  const [phone, setPhone] = useState(parentAccount?.phone ?? '');
+  const [role, setRole] = useState(parentAccount?.role ?? 'Parent');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -330,4 +347,3 @@ export function EditParentProfileScreen() {
     </div>
   );
 }
-

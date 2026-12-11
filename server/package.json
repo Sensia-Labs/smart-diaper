@@ -3,12 +3,13 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "CINI Smart Diaper REST API (Express + PostgreSQL, with in-memory fallback)",
+  "description": "CINI Smart Diaper REST API (Express + PostgreSQL)",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "db:setup": "node scripts/db-setup.js"
+    "db:setup": "node scripts/db-setup.js",
+    "create-staff": "node scripts/create-staff.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

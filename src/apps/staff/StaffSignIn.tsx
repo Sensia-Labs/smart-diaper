@@ -7,15 +7,24 @@ import './staff.css';
 export function StaffSignIn() {
   const navigate = useNavigate();
   const { signInStaff } = useAppState();
-  const [email, setEmail] = useState('claire.vance@hospital.org');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [helpDialog, setHelpDialog] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    signInStaff(email);
-    navigate('/staff/babies');
+    setError(null);
+    setSubmitting(true);
+    const ok = await signInStaff(email, password);
+    setSubmitting(false);
+    if (ok) {
+      navigate('/staff/babies');
+    } else {
+      setError('Invalid email or password.');
+    }
   };
 
   return (
@@ -43,6 +52,7 @@ export function StaffSignIn() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            autoComplete="email"
           />
         </div>
 
@@ -54,9 +64,7 @@ export function StaffSignIn() {
             type="button"
             className="staff-text-link"
             onClick={() =>
-              setHelpDialog(
-                'Password resets are managed by your hospital IT / NICU administrator.',
-              )
+              setHelpDialog('Password resets are managed by your hospital IT / NICU administrator.')
             }
           >
             Forgot password?
@@ -72,6 +80,7 @@ export function StaffSignIn() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            autoComplete="current-password"
           />
           <button
             type="button"
@@ -83,25 +92,15 @@ export function StaffSignIn() {
           </button>
         </div>
 
+        {error && (
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
+        )}
+
         <div style={{ marginTop: 14 }}>
-          <PillButton type="submit" variant="lime" size="lg">
-            Sign in
+          <PillButton type="submit" variant="lime" size="lg" disabled={submitting}>
+            {submitting ? 'Signing in…' : 'Sign in'}
           </PillButton>
         </div>
-
-        <div className="staff-or-divider">or</div>
-
-        <PillButton
-          variant="outline"
-          size="lg"
-          leadingIcon={<img src="/assets/staff/hospital-sign-in.svg" alt="" width={24} height={24} />}
-          onClick={() => {
-            signInStaff('claire.vance@hospital.org');
-            navigate('/staff/babies');
-          }}
-        >
-          Continue with hospital SSO
-        </PillButton>
       </form>
 
       <div style={{ marginTop: 8 }}>
@@ -129,7 +128,7 @@ export function StaffSignIn() {
             className="staff-text-link"
             onClick={() =>
               setHelpDialog(
-                'Use claire.vance@hospital.org or Continue with hospital SSO to test the scoped care list.',
+                'Sign in with the work email and password issued by your NICU administrator.',
               )
             }
           >
@@ -160,4 +159,3 @@ export function StaffSignIn() {
     </div>
   );
 }
-

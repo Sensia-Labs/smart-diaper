@@ -4,15 +4,21 @@ import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { ParentShell } from './ParentShell';
 
-const WEEK_DAYS = [
-  { letter: 'M', num: 12 },
-  { letter: 'T', num: 13 },
-  { letter: 'W', num: 14 },
-  { letter: 'T', num: 15 },
-  { letter: 'F', num: 16 },
-  { letter: 'S', num: 17 },
-  { letter: 'S', num: 18 },
-];
+const WEEK_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+function getCurrentWeek() {
+  const now = new Date();
+  const dow = (now.getDay() + 6) % 7; // Monday = 0
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  return WEEK_LETTERS.map((letter, i) => {
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    return {
+      letter,
+      num: d.getDate(),
+      label: d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }),
+    };
+  });
+}
 
 export function CareJournalScreen() {
   const navigate = useNavigate();
@@ -27,10 +33,13 @@ export function CareJournalScreen() {
   const baby =
     parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
 
-  const [selectedDay, setSelectedDay] = useState(15);
+  const [selectedDay, setSelectedDay] = useState(() => new Date().getDate());
   const [category, setCategory] = useState<'All' | 'Diaper' | 'Feeding' | 'Sleep'>('All');
   const [addOpen, setAddOpen] = useState(false);
   const [feedMl, setFeedMl] = useState('120');
+
+  const weekDays = useMemo(() => getCurrentWeek(), []);
+  const selectedLabel = weekDays.find((d) => d.num === selectedDay)?.label ?? '';
 
   const entries = useMemo(() => {
     const list: Array<{
@@ -42,6 +51,8 @@ export function CareJournalScreen() {
       chipClass: string;
       iconSrc: string;
     }> = [];
+
+    if (!baby) return list;
 
     if (baby.moistureDetected) {
       list.push({
@@ -96,6 +107,30 @@ export function CareJournalScreen() {
     return list.filter((e) => e.kind === category);
   }, [baby, diaperLogs, feedLogs, sleepLogs, category]);
 
+  if (!baby) {
+    return (
+      <ParentShell activeTab="journal">
+        <div className="parent-top">
+          <div>
+            <h1 className="parent-greeting">Care journal</h1>
+            <p className="parent-subtitle">Add a baby to start your journal.</p>
+          </div>
+        </div>
+        <Card variant="parent-sage">
+          <div className="diaper-update-card">
+            <h2 className="diaper-update-card__headline">No baby yet</h2>
+            <p className="diaper-update-card__body" style={{ color: '#70727a' }}>
+              Add your first baby from Home to begin logging moments.
+            </p>
+            <PillButton variant="parent-lime" size="lg" onClick={() => navigate('/parent/home')}>
+              Go to Home
+            </PillButton>
+          </div>
+        </Card>
+      </ParentShell>
+    );
+  }
+
   return (
     <ParentShell activeTab="journal">
       <div className="parent-top">
@@ -116,7 +151,7 @@ export function CareJournalScreen() {
       {/* Week selector */}
       <Card variant="parent">
         <div className="week-strip" role="listbox" aria-label="Select day of week">
-          {WEEK_DAYS.map((d) => {
+          {weekDays.map((d) => {
             const active = d.num === selectedDay;
             return (
               <button
@@ -182,9 +217,7 @@ export function CareJournalScreen() {
 
       <div className="parent-section-head">
         <h2 className="parent-section-title">Recent entries</h2>
-        <span style={{ fontSize: 13, color: '#70727a' }}>
-          {selectedDay === 15 ? 'Thu, 15 May' : `May ${selectedDay}`}
-        </span>
+        <span style={{ fontSize: 13, color: '#70727a' }}>{selectedLabel}</span>
       </div>
 
       <Card variant="parent">

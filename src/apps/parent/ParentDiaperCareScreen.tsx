@@ -8,7 +8,30 @@ export function ParentDiaperCareScreen() {
   const { parentBabies, selectedParentBabyId, diaperLogs } = useAppState();
   const baby =
     parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
-  const latestChange = diaperLogs.find((l) => l.babyId === baby.id);
+  const latestChange = diaperLogs.find((l) => l.babyId === baby?.id);
+
+  if (!baby) {
+    return (
+      <ParentShell activeTab="diaper">
+        <div>
+          <p className="parent-caps">DIAPER CARE</p>
+          <h1 className="parent-greeting">Diaper care</h1>
+          <p className="parent-subtitle">Add a baby to start logging diaper care.</p>
+        </div>
+        <Card variant="parent-sage">
+          <div className="diaper-update-card">
+            <h2 className="diaper-update-card__headline">No baby yet</h2>
+            <p className="diaper-update-card__body" style={{ color: '#70727a' }}>
+              Add your first baby from Home to begin.
+            </p>
+            <PillButton variant="parent-lime" size="lg" onClick={() => navigate('/parent/home')}>
+              Go to Home
+            </PillButton>
+          </div>
+        </Card>
+      </ParentShell>
+    );
+  }
 
   return (
     <ParentShell activeTab="diaper">

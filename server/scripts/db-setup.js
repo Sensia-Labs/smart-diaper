@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// One-off database setup: applies database/schema.sql + database/seed.sql to
+// One-off database setup: applies database/schema.sql to
 // the PostgreSQL database named by DATABASE_URL.
 // Usage:  npm run db:setup   (after copying .env.example to .env)
 // ---------------------------------------------------------------------------
@@ -20,5 +20,5 @@ if (!(await canConnect(pool))) {
 }
 
 await migrate(pool);
-console.log('Database schema + seed applied successfully.');
+console.log('Database schema applied successfully.');
 await pool.end();

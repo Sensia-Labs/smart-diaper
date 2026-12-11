@@ -1,8 +1,6 @@
 // ---------------------------------------------------------------------------
 // Typed REST client for the CINI Smart Diaper API.
-// Base URL is configurable via VITE_API_URL (defaults to local dev server).
-// The app is offline-first: every call is optional and failures are ignored,
-// so the UI keeps working on the bundled mock data when the server is absent.
+// The database is the source of truth; there is no bundled mock data.
 // ---------------------------------------------------------------------------
 import type {
   AlertItem,
@@ -28,36 +26,61 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   if (!res.ok) {
-    throw new Error(`API ${res.status} ${res.statusText} on ${path}`);
+    let message = `${res.status} ${res.statusText}`;
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body?.error) message = body.error;
+    } catch {
+      /* keep default message */
+    }
+    throw new Error(message);
   }
   return (await res.json()) as T;
 }
 
-export interface BootstrapData {
-  staffUsers: StaffUser[];
+export interface StaffBootstrapData {
   babies: Baby[];
   diapers: DiaperDevice[];
   garments: GarmentDevice[];
   alerts: AlertItem[];
   careRecords: CareRecord[];
   moisturePoints: MoisturePoint[];
-  parentAccount: ParentAccount;
-  parentBabies: ParentBaby[];
+}
+
+export interface ParentBootstrapData {
+  account: ParentAccount | null;
+  babies: ParentBaby[];
   diaperLogs: DiaperLog[];
   feedLogs: FeedLog[];
   sleepLogs: SleepLog[];
-  parentNotifications: ParentNotification[];
+  notifications: ParentNotification[];
 }
 
 export const api = {
-  fetchBootstrap: () => request<BootstrapData>('/bootstrap'),
-
-  // Staff
-  signInStaff: (email: string) =>
-    request<{ user: StaffUser }>('/staff/sign-in', {
+  // Auth
+  signInStaff: (email: string, password: string) =>
+    request<{ user: StaffUser }>('/auth/staff/sign-in', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, password }),
     }),
+  signUpParent: (name: string, email: string, password: string) =>
+    request<{ account: ParentAccount }>('/auth/parent/sign-up', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password }),
+    }),
+  signInParent: (email: string, password: string) =>
+    request<{ account: ParentAccount }>('/auth/parent/sign-in', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  // Scoped bootstraps
+  fetchStaffBootstrap: (staffId: string) =>
+    request<StaffBootstrapData>(`/staff/bootstrap?staffId=${encodeURIComponent(staffId)}`),
+  fetchParentBootstrap: (accountId: string) =>
+    request<ParentBootstrapData>(`/parent/bootstrap?accountId=${encodeURIComponent(accountId)}`),
+
+  // Staff mutations
   acknowledgeAlert: (id: string, by: string) =>
     request<{ alert: AlertItem }>(`/alerts/${id}/acknowledge`, {
       method: 'POST',
@@ -70,7 +93,7 @@ export const api = {
     skinInspected: boolean;
     savedBy: string;
   }) =>
-    request<{ record: CareRecord; state: BootstrapData }>('/care-records', {
+    request<{ record: CareRecord }>('/care-records', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
@@ -79,12 +102,17 @@ export const api = {
     deviceType: 'diaper' | 'garment';
     newSensorId: string;
   }) =>
-    request<{ state: BootstrapData }>('/devices/pair', {
+    request<{ ok: boolean }>('/devices/pair', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
 
-  // Parent
+  // Parent mutations
+  createParentBaby: (accountId: string, name: string, birthDateLabel?: string) =>
+    request<{ baby: ParentBaby }>('/parent/babies', {
+      method: 'POST',
+      body: JSON.stringify({ accountId, name, birthDateLabel }),
+    }),
   logDiaperChange: (input: {
     babyId: string;
     type: 'Wet' | 'Dirty' | 'Both';
@@ -92,7 +120,7 @@ export const api = {
     skinChecked: boolean;
     notes?: string;
   }) =>
-    request<{ entry: DiaperLog; state: BootstrapData }>('/parent/diaper-logs', {
+    request<{ entry: DiaperLog }>('/parent/diaper-logs', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
@@ -102,28 +130,18 @@ export const api = {
     detail?: string;
     amountMl?: number;
   }) =>
-    request<{ entry: FeedLog | SleepLog; state: BootstrapData }>('/parent/feed-sleep', {
+    request<{ entry: FeedLog | SleepLog }>('/parent/feed-sleep', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
-  markNotificationsRead: (id?: string) =>
-    request<{ notifications: ParentNotification[] }>('/parent/notifications/read', {
+  markNotificationsRead: (id: string | undefined, accountId: string) =>
+    request<{ ok: boolean }>('/parent/notifications/read', {
       method: 'POST',
-      body: JSON.stringify({ id }),
+      body: JSON.stringify({ id, accountId }),
     }),
-  updateParentAccount: (updates: Partial<ParentAccount>) =>
+  updateParentAccount: (accountId: string, updates: Partial<ParentAccount>) =>
     request<{ account: ParentAccount }>('/parent/account', {
       method: 'PUT',
-      body: JSON.stringify(updates),
+      body: JSON.stringify({ accountId, ...updates }),
     }),
 };
-
-/** Resolves true if the API is reachable (used to show sync status if desired). */
-export async function isApiReachable(): Promise<boolean> {
-  try {
-    await request<{ ok: boolean }>('/health');
-    return true;
-  } catch {
-    return false;
-  }
-}

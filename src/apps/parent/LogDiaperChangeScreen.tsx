@@ -10,19 +10,51 @@ export function LogDiaperChangeScreen() {
   const baby =
     parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
 
+  if (!baby) {
+    return (
+      <div className="parent-theme parent-auth">
+        <div className="parent-back-row">
+          <button
+            type="button"
+            className="parent-icon-circle"
+            aria-label="Back to home"
+            onClick={() => navigate('/parent/home')}
+          >
+            <img src="/assets/parent/back.svg" alt="" width={20} height={20} />
+          </button>
+          <h1 className="parent-back-row__title">Log a change</h1>
+          <span style={{ width: 48 }} aria-hidden="true" />
+        </div>
+        <Card variant="parent-sage">
+          <div className="diaper-update-card">
+            <h2 className="diaper-update-card__headline">No baby yet</h2>
+            <p className="diaper-update-card__body" style={{ color: '#70727a' }}>
+              Add a baby from Home before logging a change.
+            </p>
+            <PillButton variant="parent-lime" onClick={() => navigate('/parent/home')}>
+              Go to Home
+            </PillButton>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   const [timeIdx, setTimeIdx] = useState(0);
   const [diaperType, setDiaperType] = useState<'Wet' | 'Dirty' | 'Both'>('Wet');
   const [skinChecked, setSkinChecked] = useState(false);
   const [notes, setNotes] = useState('');
 
-  const timeOptions = useMemo(
-    () => [
-      `Today, ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`,
-      'Today, 9:15 AM',
-      'Today, 8:45 AM',
-    ],
-    [],
-  );
+  const timeOptions = useMemo(() => {
+    const fmt = (d: Date) =>
+      d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const now = new Date();
+    return [
+      `Today, ${fmt(now)}`,
+      `Today, ${fmt(new Date(now.getTime() - 15 * 60000))}`,
+      `Today, ${fmt(new Date(now.getTime() - 45 * 60000))}`,
+    ];
+  }, []);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();

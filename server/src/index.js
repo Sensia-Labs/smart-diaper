@@ -1,9 +1,7 @@
 // ---------------------------------------------------------------------------
-// CINI Smart Diaper API server entrypoint.
-//   • With DATABASE_URL: connects to PostgreSQL, auto-migrates + seeds, and
-//     write-through persists every mutation.
-//   • Without DATABASE_URL (or if the DB is unreachable): serves the same API
-//     from an in-memory copy of the seed, so the app works end-to-end offline.
+// CINI Smart Diaper API server (PostgreSQL required).
+//   • Applies the schema on startup (no seed data — the app starts empty).
+//   • Every request reads/writes the database; there is no mock fallback.
 // ---------------------------------------------------------------------------
 import 'dotenv/config';
 import express from 'express';
@@ -17,33 +15,30 @@ const DATABASE_URL = process.env.DATABASE_URL?.trim() || '';
 const AUTO_MIGRATE = process.env.AUTO_MIGRATE !== 'false';
 
 async function main() {
-  let pool = null;
-  let mode = 'memory';
-
-  if (DATABASE_URL) {
-    pool = createPool(DATABASE_URL);
-    if (await canConnect(pool)) {
-      mode = 'postgres';
-      if (AUTO_MIGRATE) {
-        await migrate(pool);
-        console.log('[db] schema + seed applied');
-      }
-    } else {
-      console.warn('[db] Could not reach PostgreSQL — falling back to in-memory store.');
-    }
-  } else {
-    console.log('[db] No DATABASE_URL set — using in-memory store.');
+  if (!DATABASE_URL) {
+    console.error('[db] DATABASE_URL is not set. Copy server/.env.example to server/.env and configure it.');
+    process.exit(1);
   }
 
-  const store = createStore({ pool, mode });
-  await store.init();
+  const pool = createPool(DATABASE_URL);
+  if (!(await canConnect(pool))) {
+    console.error(`[db] Could not connect to PostgreSQL at ${DATABASE_URL.replace(/:[^:@/]+@/, ':***@')}.`);
+    await pool.end();
+    process.exit(1);
+  }
 
+  if (AUTO_MIGRATE) {
+    await migrate(pool);
+    console.log('[db] schema applied');
+  }
+
+  const store = createStore(pool);
   const app = express();
   app.use(cors());
   app.use(express.json());
 
   app.get('/', (_req, res) => {
-    res.json({ service: 'CINI Smart Diaper API', storage: store.mode, docs: '/api/health' });
+    res.json({ service: 'CINI Smart Diaper API', storage: 'postgres', docs: '/api/health' });
   });
   app.use('/api', createApiRouter(store));
 
@@ -52,7 +47,7 @@ async function main() {
   });
 
   app.listen(PORT, () => {
-    console.log(`[api] CINI Smart Diaper API listening on http://localhost:${PORT} (storage: ${store.mode})`);
+    console.log(`[api] CINI Smart Diaper API listening on http://localhost:${PORT} (postgres)`);
   });
 }
 

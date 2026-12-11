@@ -7,14 +7,23 @@ import './parent.css';
 export function ParentSignInScreen() {
   const navigate = useNavigate();
   const { signInParent } = useAppState();
-  const [email, setEmail] = useState('maya.morgan@email.com');
-  const [password, setPassword] = useState('••••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    signInParent(undefined, email);
-    navigate('/parent/home');
+    setError(null);
+    setSubmitting(true);
+    const ok = await signInParent(email, password);
+    setSubmitting(false);
+    if (ok) {
+      navigate('/parent/home');
+    } else {
+      setError('Invalid email or password.');
+    }
   };
 
   return (
@@ -83,6 +92,7 @@ export function ParentSignInScreen() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              autoComplete="email"
             />
           </div>
         </div>
@@ -101,6 +111,7 @@ export function ParentSignInScreen() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              autoComplete="current-password"
             />
             <button
               type="button"
@@ -111,30 +122,14 @@ export function ParentSignInScreen() {
               <img src="/assets/parent/eye.svg" alt="" width={20} height={20} />
             </button>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-            <button
-              type="button"
-              className="parent-section-link"
-              onClick={() => navigate('/parent/home')}
-            >
-              Forgot password?
-            </button>
-          </div>
         </div>
 
-        <PillButton type="submit" variant="parent-lime" size="lg">
-          Sign in
-        </PillButton>
+        {error && (
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
+        )}
 
-        <PillButton
-          variant="parent-outline"
-          size="lg"
-          onClick={() => {
-            signInParent('Maya Morgan', 'maya.morgan@email.com');
-            navigate('/parent/home');
-          }}
-        >
-          Continue with Apple
+        <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
         </PillButton>
       </form>
 
@@ -172,21 +167,33 @@ export function ParentSignInScreen() {
 
 export function ParentCreateAccountScreen() {
   const navigate = useNavigate();
-  const { signInParent } = useAppState();
+  const { signUpParent } = useAppState();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password && confirm && password !== confirm) {
+    setError(null);
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+    if (password !== confirm) {
       setError('Passwords do not match.');
       return;
     }
-    signInParent(name || 'Maya Morgan', email || 'maya.morgan@email.com');
-    navigate('/parent/home');
+    setSubmitting(true);
+    const res = await signUpParent(name, email, password);
+    setSubmitting(false);
+    if (res.ok) {
+      navigate('/parent/home');
+    } else {
+      setError(res.error ?? 'Could not create account.');
+    }
   };
 
   return (
@@ -224,6 +231,8 @@ export function ParentCreateAccountScreen() {
               placeholder="Your name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              required
+              autoComplete="name"
             />
           </div>
         </div>
@@ -241,6 +250,8 @@ export function ParentCreateAccountScreen() {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="email"
             />
           </div>
         </div>
@@ -255,9 +266,11 @@ export function ParentCreateAccountScreen() {
               id="create-password"
               type="password"
               className="parent-input"
-              placeholder="Create a password"
+              placeholder="At least 8 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="new-password"
             />
           </div>
         </div>
@@ -278,6 +291,8 @@ export function ParentCreateAccountScreen() {
                 setError(null);
                 setConfirm(e.target.value);
               }}
+              required
+              autoComplete="new-password"
             />
           </div>
         </div>
@@ -287,8 +302,8 @@ export function ParentCreateAccountScreen() {
         )}
 
         <div style={{ marginTop: 10 }}>
-          <PillButton type="submit" variant="parent-lime" size="lg">
-            Create account
+          <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
+            {submitting ? 'Creating…' : 'Create account'}
           </PillButton>
         </div>
       </form>
@@ -312,4 +327,3 @@ export function ParentCreateAccountScreen() {
     </div>
   );
 }
-
