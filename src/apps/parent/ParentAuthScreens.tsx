@@ -90,16 +90,76 @@ function PasswordInput({
   );
 }
 
-export function ParentSignInScreen() {
+function AuthToggle({
+  mode,
+  onChange,
+}: {
+  mode: 'signin' | 'signup';
+  onChange: (mode: 'signin' | 'signup') => void;
+}) {
+  const base: React.CSSProperties = {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 22,
+    border: 'none',
+    background: 'transparent',
+    fontSize: 15,
+    fontWeight: 700,
+    color: '#70727a',
+    cursor: 'pointer',
+  };
+  const active: React.CSSProperties = { background: '#ffffff', color: '#101117' };
+  return (
+    <div
+      style={{ display: 'flex', gap: 4, padding: 4, background: '#ecedef', borderRadius: 26 }}
+      role="tablist"
+      aria-label="Sign in or create account"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={mode === 'signin'}
+        style={{ ...base, ...(mode === 'signin' ? active : {}) }}
+        onClick={() => onChange('signin')}
+      >
+        Sign in
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={mode === 'signup'}
+        style={{ ...base, ...(mode === 'signup' ? active : {}) }}
+        onClick={() => onChange('signup')}
+      >
+        Create account
+      </button>
+    </div>
+  );
+}
+
+function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' }) {
   const navigate = useNavigate();
-  const { signInParent } = useAppState();
+  const { signInParent, signUpParent } = useAppState();
+  const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  const [name, setName] = useState('');
+  const [signupEmail, setSignupEmail] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const switchMode = (m: 'signin' | 'signup') => {
+    setMode(m);
+    setError(null);
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
@@ -109,6 +169,27 @@ export function ParentSignInScreen() {
       navigate('/parent/home');
     } else {
       setError('Invalid email or password.');
+    }
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (signupPassword.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+    if (signupPassword !== confirm) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setSubmitting(true);
+    const res = await signUpParent(name, signupEmail, signupPassword);
+    setSubmitting(false);
+    if (res.ok) {
+      navigate('/parent/home');
+    } else {
+      setError(res.error ?? 'Could not create account.');
     }
   };
 
@@ -136,102 +217,195 @@ export function ParentSignInScreen() {
         <p className="parent-caps" style={{ margin: 0, fontSize: 11 }}>
           PARENT SPACE
         </p>
-        <h1
-          style={{
-            margin: '12px 0 0',
-            fontSize: 34,
-            lineHeight: '42px',
-            fontWeight: 800,
-            letterSpacing: -0.8,
-            textAlign: 'center',
-          }}
-        >
-          Small moments.
-          <br />
-          Closer together.
-        </h1>
-        <p
-          style={{
-            margin: 0,
-            fontSize: 16,
-            lineHeight: '22px',
-            color: '#70727a',
-            textAlign: 'center',
-          }}
-        >
-          A calmer way to follow your baby’s everyday care, wherever you are.
-        </p>
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div>
-          <label className="parent-field-label" htmlFor="parent-email">
-            Email address
-          </label>
-          <div className="parent-input-wrap">
-            <img src="/assets/parent/mail.svg" alt="" width={22} height={22} />
-            <input
-              id="parent-email"
-              type="email"
-              className="parent-input"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-          </div>
-        </div>
+      <AuthToggle mode={mode} onChange={switchMode} />
 
-        <div>
-          <label className="parent-field-label" htmlFor="parent-password">
-            Password
-          </label>
-          <div className="parent-input-wrap">
-            <img src="/assets/parent/lock.svg" alt="" width={22} height={22} />
-            <input
-              id="parent-password"
-              type={showPassword ? 'text' : 'password'}
-              className="parent-input"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-            />
-            <button
-              type="button"
-              className="staff-icon-btn"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              onClick={() => setShowPassword((v) => !v)}
+      {mode === 'signin' ? (
+        <form onSubmit={handleSignIn} style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
+          <div style={{ textAlign: 'center', marginTop: 2 }}>
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 30,
+                lineHeight: '40px',
+                fontWeight: 800,
+                letterSpacing: -0.8,
+              }}
             >
-              <img src="/assets/parent/eye.svg" alt="" width={20} height={20} />
+              Small moments.
+              <br />
+              Closer together.
+            </h1>
+            <p style={{ margin: '10px 0 0', fontSize: 15, lineHeight: '22px', color: '#70727a' }}>
+              A calmer way to follow your baby’s everyday care.
+            </p>
+          </div>
+
+          <div>
+            <label className="parent-field-label" htmlFor="parent-email">
+              Email address
+            </label>
+            <div className="parent-input-wrap">
+              <img src="/assets/parent/mail.svg" alt="" width={22} height={22} />
+              <input
+                id="parent-email"
+                type="email"
+                className="parent-input"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="parent-field-label" htmlFor="parent-password">
+              Password
+            </label>
+            <div className="parent-input-wrap">
+              <img src="/assets/parent/lock.svg" alt="" width={22} height={22} />
+              <input
+                id="parent-password"
+                type={showPassword ? 'text' : 'password'}
+                className="parent-input"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="staff-icon-btn"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                <img src="/assets/parent/eye.svg" alt="" width={20} height={20} />
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
+          )}
+
+          <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
+            {submitting ? 'Signing in…' : 'Sign in'}
+          </PillButton>
+
+          <SocialButtons />
+
+          <div style={{ textAlign: 'center', fontSize: 15 }}>
+            <span style={{ color: '#70727a' }}>New to Cini? </span>
+            <button type="button" className="parent-section-link" style={{ fontSize: 15 }} onClick={() => switchMode('signup')}>
+              Create an account
             </button>
           </div>
-        </div>
+        </form>
+      ) : (
+        <form onSubmit={handleSignUp} style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
+          <div style={{ textAlign: 'center', marginTop: 2 }}>
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 30,
+                lineHeight: '40px',
+                fontWeight: 800,
+                letterSpacing: -0.8,
+              }}
+            >
+              Create your
+              <br />
+              parent space.
+            </h1>
+            <p style={{ margin: '10px 0 0', fontSize: 15, color: '#70727a' }}>
+              A little support for your everyday care.
+            </p>
+          </div>
 
-        {error && (
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
-        )}
+          <div>
+            <label className="parent-field-label" htmlFor="create-name">
+              Full name
+            </label>
+            <div className="parent-input-wrap">
+              <img src="/assets/parent/user-field.svg" alt="" width={20} height={20} />
+              <input
+                id="create-name"
+                type="text"
+                className="parent-input"
+                placeholder="Your name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                autoComplete="name"
+              />
+            </div>
+          </div>
 
-        <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
-          {submitting ? 'Signing in…' : 'Sign in'}
-        </PillButton>
+          <div>
+            <label className="parent-field-label" htmlFor="create-email">
+              Email address
+            </label>
+            <div className="parent-input-wrap">
+              <img src="/assets/parent/mail-field.svg" alt="" width={20} height={20} />
+              <input
+                id="create-email"
+                type="email"
+                className="parent-input"
+                placeholder="you@example.com"
+                value={signupEmail}
+                onChange={(e) => setSignupEmail(e.target.value)}
+                required
+                autoComplete="email"
+              />
+            </div>
+          </div>
 
-        <SocialButtons />
-      </form>
+          <PasswordInput
+            id="create-password"
+            label="Password"
+            value={signupPassword}
+            onChange={setSignupPassword}
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+          />
 
-      <div style={{ textAlign: 'center', fontSize: 15 }}>
-        <span style={{ color: '#70727a' }}>New to Cini? </span>
-        <button
-          type="button"
-          className="parent-section-link"
-          style={{ fontSize: 15 }}
-          onClick={() => navigate('/parent/create-account')}
-        >
-          Create an account
-        </button>
-      </div>
+          <PasswordInput
+            id="create-confirm"
+            label="Confirm password"
+            value={confirm}
+            onChange={(v) => {
+              setError(null);
+              setConfirm(v);
+            }}
+            placeholder="Re-enter your password"
+            autoComplete="new-password"
+          />
+
+          {error && (
+            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
+          )}
+
+          <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
+            {submitting ? 'Creating…' : 'Create account'}
+          </PillButton>
+
+          <SocialButtons />
+
+          <p style={{ margin: 0, fontSize: 12, lineHeight: '16px', color: '#70727a', textAlign: 'center' }}>
+            By continuing, you agree to our Terms of use and Privacy policy.
+          </p>
+
+          <div style={{ textAlign: 'center' }}>
+            <button type="button" className="parent-section-link" style={{ fontSize: 14 }} onClick={() => switchMode('signin')}>
+              Already have an account? Sign in
+            </button>
+          </div>
+        </form>
+      )}
 
       <div
         style={{
@@ -253,147 +427,10 @@ export function ParentSignInScreen() {
   );
 }
 
+export function ParentSignInScreen() {
+  return <ParentAuthScreen initialMode="signin" />;
+}
+
 export function ParentCreateAccountScreen() {
-  const navigate = useNavigate();
-  const { signUpParent } = useAppState();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
-      return;
-    }
-    if (password !== confirm) {
-      setError('Passwords do not match.');
-      return;
-    }
-    setSubmitting(true);
-    const res = await signUpParent(name, email, password);
-    setSubmitting(false);
-    if (res.ok) {
-      navigate('/parent/home');
-    } else {
-      setError(res.error ?? 'Could not create account.');
-    }
-  };
-
-  return (
-    <div className="parent-theme parent-auth">
-      <div style={{ textAlign: 'center' }}>
-        <h1
-          style={{
-            margin: '12px 0 8px',
-            fontSize: 34,
-            lineHeight: '46px',
-            fontWeight: 800,
-            letterSpacing: -0.8,
-          }}
-        >
-          Create your
-          <br />
-          parent space.
-        </h1>
-        <p style={{ margin: 0, fontSize: 15, color: '#70727a' }}>
-          A little support for your everyday care.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div>
-          <label className="parent-field-label" htmlFor="create-name">
-            Full name
-          </label>
-          <div className="parent-input-wrap">
-            <img src="/assets/parent/user-field.svg" alt="" width={20} height={20} />
-            <input
-              id="create-name"
-              type="text"
-              className="parent-input"
-              placeholder="Your name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              autoComplete="name"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="parent-field-label" htmlFor="create-email">
-            Email address
-          </label>
-          <div className="parent-input-wrap">
-            <img src="/assets/parent/mail-field.svg" alt="" width={20} height={20} />
-            <input
-              id="create-email"
-              type="email"
-              className="parent-input"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-          </div>
-        </div>
-
-        <PasswordInput
-          id="create-password"
-          label="Password"
-          value={password}
-          onChange={setPassword}
-          placeholder="At least 8 characters"
-          autoComplete="new-password"
-        />
-
-        <PasswordInput
-          id="create-confirm"
-          label="Confirm password"
-          value={confirm}
-          onChange={(v) => {
-            setError(null);
-            setConfirm(v);
-          }}
-          placeholder="Re-enter your password"
-          autoComplete="new-password"
-        />
-
-        {error && (
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
-        )}
-
-        <div style={{ marginTop: 6 }}>
-          <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
-            {submitting ? 'Creating…' : 'Create account'}
-          </PillButton>
-        </div>
-
-        <SocialButtons />
-      </form>
-
-      <p style={{ margin: '4px 0 0', fontSize: 12, lineHeight: '16px', color: '#70727a', textAlign: 'center' }}>
-        By continuing, you agree to our
-        <br />
-        Terms of use and Privacy policy.
-      </p>
-
-      <div style={{ marginTop: 'auto', textAlign: 'center' }}>
-        <button
-          type="button"
-          className="parent-section-link"
-          style={{ fontSize: 14 }}
-          onClick={() => navigate('/parent/sign-in')}
-        >
-          Already have an account? Sign in
-        </button>
-      </div>
-    </div>
-  );
+  return <ParentAuthScreen initialMode="signup" />;
 }
