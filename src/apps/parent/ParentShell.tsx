@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { TabBar, type TabItem } from '../../components/primitives';
 import './parent.css';
@@ -52,14 +51,7 @@ export function ParentShell({ activeTab, children }: ParentShellProps) {
 
   return (
     <div className="parent-theme parent-screen">
-      <motion.main
-        className="parent-body"
-        initial={{ y: 12, opacity: 0.96 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.36, ease: 'easeOut' }}
-      >
-        {children}
-      </motion.main>
+      <main className="parent-body">{children}</main>
 
       <TabBar
         items={tabs}
@@ -70,4 +62,3 @@ export function ParentShell({ activeTab, children }: ParentShellProps) {
     </div>
   );
 }
-

@@ -1,5 +1,4 @@
 import React from 'react';
-import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppStateProvider, useAppState } from './state/AppStateContext';
 import { StaffSignIn } from './apps/staff/StaffSignIn';
@@ -27,6 +26,7 @@ import {
   EditParentProfileScreen,
   ParentProfileScreen,
 } from './apps/parent/ParentProfileScreens';
+import LandingPage from './landing/LandingPage';
 
 function RequireStaff({ children }: { children: React.ReactNode }) {
   const { staffUser } = useAppState();
@@ -91,8 +91,6 @@ function AppShell() {
       <WorkspaceRoleBar />
       <div className="mobile-viewport">
         <Routes>
-          <Route path="/" element={<Navigate to="/staff/babies" replace />} />
-
           {/* Staff App (00-05 + History) */}
           <Route path="/staff/sign-in" element={<StaffSignIn />} />
           <Route
@@ -216,13 +214,13 @@ function AppShell() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <AppStateProvider>
-        <BrowserRouter>
-          <AppShell />
-        </BrowserRouter>
-      </AppStateProvider>
-    </MotionConfig>
+    <AppStateProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="*" element={<AppShell />} />
+        </Routes>
+      </BrowserRouter>
+    </AppStateProvider>
   );
 }
-

@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import './primitives.css';
 
 interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -119,12 +118,7 @@ export function TabBar({ items, activeId, variant, ariaLabel }: TabBarProps) {
           >
             <span className="cini-tabbar__pill-wrap">
               {isActive && (
-                <motion.span
-                  layoutId={`tab-pill-${variant}`}
-                  className="cini-tabbar__pill"
-                  transition={{ duration: 0.22, ease: 'easeOut' }}
-                  aria-hidden="true"
-                />
+                <span className="cini-tabbar__pill" aria-hidden="true" />
               )}
               <span className="cini-tabbar__icon">
                 <img
@@ -152,4 +146,3 @@ export function TabBar({ items, activeId, variant, ariaLabel }: TabBarProps) {
     </nav>
   );
 }
-
