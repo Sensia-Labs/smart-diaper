@@ -1,5 +1,4 @@
 import React from 'react';
-import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppStateProvider, useAppState } from './state/AppStateContext';
 import { StaffSignIn } from './apps/staff/StaffSignIn';
@@ -215,15 +214,13 @@ function AppShell() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <AppStateProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="*" element={<AppShell />} />
-          </Routes>
-        </BrowserRouter>
-      </AppStateProvider>
-    </MotionConfig>
+    <AppStateProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="*" element={<AppShell />} />
+        </Routes>
+      </BrowserRouter>
+    </AppStateProvider>
   );
 }

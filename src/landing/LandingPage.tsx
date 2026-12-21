@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import './landing.css';
 
@@ -512,29 +511,11 @@ function StaffTabBar({ active }: { active: 'dashboard' | 'alerts' }) {
 }
 
 /* ---------------------------------------------------------------------------
-   Reveal wrapper (motion)
+   Reveal wrapper
    ------------------------------------------------------------------------- */
 
-function Reveal({
-  children,
-  delay = 0,
-  className = '',
-}: {
-  children: ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 26 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.55, ease: 'easeOut', delay }}
-    >
-      {children}
-    </motion.div>
-  );
+function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={className}>{children}</div>;
 }
 
 /* ---------------------------------------------------------------------------
@@ -594,11 +575,7 @@ export default function LandingPage() {
       {/* Hero */}
       <section className="hero">
         <div className="container hero__grid">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-          >
+          <div>
             <span className="hero__eyebrow">
               <span className="dot" />
               CINI · Smart Diaper Monitoring
@@ -626,41 +603,26 @@ export default function LandingPage() {
               <Shield size={15} />
               Vigilance aid only · non-diagnostic
             </div>
-          </motion.div>
+          </div>
 
           <div className="hero__phones">
-            <motion.div
-              initial={{ opacity: 0, x: -30, rotate: -9 }}
-              animate={{ opacity: 1, x: 0, rotate: -9 }}
-              transition={{ duration: 0.7, delay: 0.15, ease: 'easeOut' }}
-              className="phone__slot phone__slot--left"
-            >
+            <div className="phone__slot phone__slot--left">
               <PhoneFrame variant="left">
                 <StaffDashboardScreen />
               </PhoneFrame>
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: 'easeOut' }}
-              className="phone__slot phone__slot--center"
-            >
+            <div className="phone__slot phone__slot--center">
               <PhoneFrame variant="center">
                 <ParentHomeScreen />
               </PhoneFrame>
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0, x: 30, rotate: 9 }}
-              animate={{ opacity: 1, x: 0, rotate: 9 }}
-              transition={{ duration: 0.7, delay: 0.25, ease: 'easeOut' }}
-              className="phone__slot phone__slot--right"
-            >
+            <div className="phone__slot phone__slot--right">
               <PhoneFrame variant="right">
                 <AlertCenterScreen />
               </PhoneFrame>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -927,7 +889,7 @@ export default function LandingPage() {
                 </div>
               </div>
             </Reveal>
-            <Reveal delay={0.1}>
+            <Reveal>
               <div>
                 <span className="section__eyebrow">The device</span>
                 <h2 className="section__title">One sensor. Total peace of mind.</h2>

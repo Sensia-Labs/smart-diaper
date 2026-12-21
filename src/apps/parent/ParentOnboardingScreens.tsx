@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import './parent.css';
 
@@ -12,25 +11,16 @@ export function ParentOnboardingOneScreen() {
         <p className="parent-onboarding__step">01 / 02</p>
       </div>
 
-      <motion.div
-        className="parent-onboarding__art"
-        initial={{ scale: 0.98, y: 18 }}
-        animate={{ scale: 1, y: 0 }}
-        transition={{ duration: 0.75, ease: 'easeOut' }}
-      >
+      <div className="parent-onboarding__art">
         <img
           src="/assets/parent/onboarding-care-close.svg"
           alt="Parent holding baby"
           width={365}
           height={354}
         />
-      </motion.div>
+      </div>
 
-      <motion.div
-        initial={{ y: 12 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.52, ease: 'easeOut' }}
-      >
+      <div>
         <h1 className="parent-onboarding__title">
           Care starts with
           <br />a little connection.
@@ -61,7 +51,7 @@ export function ParentOnboardingOneScreen() {
             <img src="/assets/parent/arrow-white.svg" alt="" width={24} height={24} />
           </button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
@@ -76,12 +66,7 @@ export function ParentOnboardingTwoScreen() {
         <p className="parent-onboarding__step">02 / 02</p>
       </div>
 
-      <motion.div
-        className="parent-onboarding__art"
-        initial={{ scale: 0.98, y: 18 }}
-        animate={{ scale: 1, y: 0 }}
-        transition={{ duration: 0.75, ease: 'easeOut' }}
-      >
+      <div className="parent-onboarding__art">
         {/* Layered SVG composition matching Figma P03 Connected Care illustration */}
         <div style={{ position: 'relative', width: 365, height: 354 }}>
           <img
@@ -128,13 +113,9 @@ export function ParentOnboardingTwoScreen() {
           <img src="/assets/parent/p03/connection.svg" alt="" style={{ position: 'absolute', inset: '38.42% 16.84% 55% 78.57%' }} />
           <img src="/assets/parent/p03/confirmation.svg" alt="" style={{ position: 'absolute', inset: '44.21% 6.89% 42.63% 80.36%' }} />
         </div>
-      </motion.div>
+      </div>
 
-      <motion.div
-        initial={{ y: 12 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.52, ease: 'easeOut' }}
-      >
+      <div>
         <h1 className="parent-onboarding__title">
           Small updates.
           <br />
@@ -166,8 +147,7 @@ export function ParentOnboardingTwoScreen() {
             <img src="/assets/parent/arrow-white.svg" alt="" width={24} height={24} />
           </button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
-
