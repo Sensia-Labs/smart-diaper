@@ -515,12 +515,21 @@ function StaffTabBar({ active }: { active: 'dashboard' | 'alerts' }) {
    Reveal wrapper (motion)
    ------------------------------------------------------------------------- */
 
-function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+function Reveal({
+  children,
+  delay = 0,
+  className = '',
+}: {
+  children: ReactNode;
+  delay?: number;
+  className?: string;
+}) {
   return (
     <motion.div
+      className={className}
       initial={{ opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.55, ease: 'easeOut', delay }}
     >
       {children}
@@ -532,59 +541,27 @@ function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }
    Landing page
    ------------------------------------------------------------------------- */
 
-const features = [
-  {
-    icon: Drop,
-    tone: 'lime',
-    title: 'Real-time moisture detection',
-    body: 'Smart Diaper senses wetness the moment it happens and flags the next change.',
-  },
-  {
-    icon: Pulse,
-    tone: 'sage',
-    title: 'Temperature & SpO₂',
-    body: 'The NICU garment streams temperature and oxygen saturation for every baby.',
-  },
-  {
-    icon: Bell,
-    tone: 'attn',
-    title: 'Instant, ack-able alerts',
-    body: 'Care and device alerts reach the right person with one-tap acknowledgement.',
-  },
-  {
-    icon: Clock,
-    tone: 'mint',
-    title: 'Moisture timeline',
-    body: 'A minute-by-minute history of diaper state, ready for clinical review.',
-  },
-  {
-    icon: Book,
-    tone: 'peach',
-    title: 'Family care journal',
-    body: 'Parents log feeds, sleep and diaper changes in one warm, simple journal.',
-  },
-  {
-    icon: Lock,
-    tone: 'neutral',
-    title: 'Secure & paired',
-    body: 'Scrypt-hashed accounts and per-baby device pairing keep every record protected.',
-  },
+const tickerItems = [
+  'Moisture detection',
+  'Temperature',
+  'SpO₂',
+  'Instant alerts',
+  'Care journal',
+  'Device pairing',
 ];
 
-const steps = [
-  {
-    title: 'Sense',
-    body: 'A slim sensor in the diaper reads moisture in real time.',
-  },
-  {
-    title: 'Sync',
-    body: 'Bluetooth streams readings to the app — no wires, no fuss.',
-  },
-  {
-    title: 'Insight',
-    body: 'Teams and parents get the right alert at the right moment.',
-  },
-];
+function MarqueeGroup() {
+  return (
+    <div className="marquee__group" aria-hidden="true">
+      {tickerItems.map((t) => (
+        <span key={t}>
+          {t}
+          <span className="sep"> / </span>
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export default function LandingPage() {
   return (
@@ -593,26 +570,23 @@ export default function LandingPage() {
       <header className="nav">
         <div className="container nav__inner">
           <Link to="/" className="nav__brand" aria-label="CINI home">
-            <span className="brand-dot" />
+            <span className="brand-mark" />
             cini
           </Link>
           <nav className="nav__links" aria-label="Landing page">
             <a className="nav__link" href="#features">
               Features
             </a>
-            <a className="nav__link" href="#parents">
-              For Parents
-            </a>
-            <a className="nav__link" href="#nicu">
-              For NICU
+            <a className="nav__link" href="#experiences">
+              Experiences
             </a>
             <a className="nav__link" href="#device">
               Device
             </a>
           </nav>
-          <Link to="/parent/home" className="lk-btn lk-btn--lime nav__cta">
+          <Link to="/parent/home" className="lk-btn lk-btn--ink nav__cta">
             Open the app
-            <ArrowRight size={17} />
+            <ArrowRight size={16} />
           </Link>
         </div>
       </header>
@@ -640,9 +614,9 @@ export default function LandingPage() {
               unnoticed.
             </p>
             <div className="hero__actions">
-              <Link to="/parent/home" className="lk-btn lk-btn--lime">
+              <Link to="/parent/home" className="lk-btn lk-btn--ink">
                 For parents
-                <ArrowRight size={18} />
+                <ArrowRight size={17} />
               </Link>
               <Link to="/staff/babies" className="lk-btn lk-btn--ghost">
                 For NICU teams
@@ -691,78 +665,164 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Stats strip */}
-      <section className="stats">
-        <div className="container">
-          <div className="stats__grid">
-            <div className="stat">
-              <div className="stat__num">
-                24/7
-              </div>
-              <div className="stat__label">Real-time monitoring</div>
-            </div>
-            <div className="stat">
-              <div className="stat__num">
-                2<span className="u"> apps</span>
-              </div>
-              <div className="stat__label">Parent + NICU</div>
-            </div>
-            <div className="stat">
-              <div className="stat__num">
-                &lt;1<span className="u">s</span>
-              </div>
-              <div className="stat__label">Alert latency</div>
-            </div>
-            <div className="stat">
-              <div className="stat__num">
-                0<span className="u"> wires</span>
-              </div>
-              <div className="stat__label">Bluetooth sensor</div>
-            </div>
-          </div>
+      {/* Ticker */}
+      <div className="marquee">
+        <div className="marquee__track">
+          <MarqueeGroup />
+          <MarqueeGroup />
         </div>
-      </section>
+      </div>
 
-      {/* Features */}
+      {/* Features (bento) */}
       <section className="section" id="features">
         <div className="container">
           <Reveal>
-            <div className="section__head">
-              <span className="section__eyebrow">Why CINI</span>
+            <div className="section__head section__head--left">
+              <span className="section__eyebrow">What it does</span>
               <h2 className="section__title">Every little signal, captured and cared for.</h2>
               <p className="section__sub">
                 One connected system for the clinical team at the cot-side and the family at home.
               </p>
             </div>
           </Reveal>
-          <div className="features__grid">
-            {features.map((f, i) => (
-              <Reveal key={f.title} delay={i * 0.05}>
-                <div className="feature">
-                  <span className={`feature__icon feature__icon--${f.tone}`}>
-                    <f.icon size={24} />
-                  </span>
-                  <h3 className="feature__title">{f.title}</h3>
-                  <p className="feature__body">{f.body}</p>
+
+          <div className="bento">
+            <Reveal className="span-7">
+              <div className="bento__card">
+                <div>
+                  <span className="bento__label">01 · Real-time</span>
+                  <h3 className="bento__title">Moisture detection</h3>
                 </div>
-              </Reveal>
-            ))}
+                <p className="bento__body">
+                  Smart Diaper senses wetness the moment it happens and flags the next change.
+                </p>
+                <div className="bento__visual mini-alert">
+                  <span className="mini-alert__chip">
+                    <Drop size={19} />
+                  </span>
+                  <div>
+                    <div className="mini-alert__title">Moisture detected</div>
+                    <div className="mini-alert__sub">12:47 · Noah</div>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal className="span-5">
+              <div className="bento__card bento__card--lime">
+                <div>
+                  <span className="bento__label">02 · Vitals</span>
+                  <h3 className="bento__title">Temperature &amp; SpO₂</h3>
+                </div>
+                <p className="bento__body">
+                  The NICU garment streams temperature and oxygen saturation for every baby.
+                </p>
+                <div className="bento__visual mini-readings">
+                  <div className="mini-reading">
+                    <div className="mini-reading__label">Temp</div>
+                    <div className="mini-reading__val">36.7°</div>
+                  </div>
+                  <div className="mini-reading">
+                    <div className="mini-reading__label">SpO₂</div>
+                    <div className="mini-reading__val">98%</div>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal className="span-5">
+              <div className="bento__card">
+                <div>
+                  <span className="bento__label">03 · Alerts</span>
+                  <h3 className="bento__title">Instant, ack-able</h3>
+                </div>
+                <p className="bento__body">
+                  Care and device alerts reach the right person with one-tap acknowledgement.
+                </p>
+                <div className="bento__visual mini-alert">
+                  <span className="mini-alert__chip">
+                    <Bell size={18} />
+                  </span>
+                  <div>
+                    <div className="mini-alert__title">High moisture level</div>
+                    <div className="mini-alert__sub">Acknowledge →</div>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal className="span-7">
+              <div className="bento__card">
+                <div>
+                  <span className="bento__label">04 · History</span>
+                  <h3 className="bento__title">Moisture timeline</h3>
+                </div>
+                <p className="bento__body">
+                  A minute-by-minute history of diaper state, ready for clinical review.
+                </p>
+                <div className="bento__visual mini-bars">
+                  {[34, 52, 46, 70, 60, 40, 28, 44, 58, 38, 30, 50, 42, 34, 26, 20, 30, 24].map(
+                    (h, i) => (
+                      <span key={i} className={i === 9 ? 'hot' : ''} style={{ height: `${h}px` }} />
+                    ),
+                  )}
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal className="span-6">
+              <div className="bento__card bento__card--peach">
+                <div>
+                  <span className="bento__label">05 · Family</span>
+                  <h3 className="bento__title">Care journal</h3>
+                </div>
+                <p className="bento__body">
+                  Parents log feeds, sleep and diaper changes in one warm, simple journal.
+                </p>
+                <div className="bento__visual mini-log">
+                  <span className="mini-log__chip">
+                    <Drop size={16} />
+                  </span>
+                  <div>
+                    <div className="mini-log__title">Diaper changed</div>
+                    <div className="mini-log__sub">12:20 · Logged by you</div>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal className="span-6">
+              <div className="bento__card bento__card--ink">
+                <div>
+                  <span className="bento__label">06 · Secure</span>
+                  <h3 className="bento__title">Secure &amp; paired</h3>
+                </div>
+                <p className="bento__body">
+                  Scrypt-hashed accounts and per-baby device pairing keep every record protected.
+                </p>
+                <div className="bento__visual mini-lock">
+                  <Lock size={16} />
+                  <span className="hash">$scrypt$N=16,r=8,p=1…</span>
+                </div>
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* Two experiences */}
-      <section className="section section--tint">
+      {/* Experiences */}
+      <section className="section" id="experiences" style={{ paddingTop: 0 }}>
         <div className="container">
           <Reveal>
-            <div className="section__head">
+            <div className="section__head section__head--left">
               <span className="section__eyebrow">Two experiences</span>
               <h2 className="section__title">Built for the team, made for the family.</h2>
             </div>
           </Reveal>
-          <div className="exp__grid">
-            <Reveal>
-              <div className="exp exp--parent" id="parents">
+
+          <Reveal>
+            <div className="exp exp--parent">
+              <div>
                 <span className="exp__kicker">
                   <Heart size={15} />
                   For Parents
@@ -774,33 +834,47 @@ export default function LandingPage() {
                 </p>
                 <ul className="exp__list">
                   <li>
-                    <CheckCircle size={20} />
+                    <CheckCircle size={19} />
                     Diaper updates at a glance
                   </li>
                   <li>
-                    <CheckCircle size={20} />
+                    <CheckCircle size={19} />
                     Log feeds, sleep &amp; changes
                   </li>
                   <li>
-                    <CheckCircle size={20} />
+                    <CheckCircle size={19} />
                     Gentle, timely notifications
                   </li>
                   <li>
-                    <CheckCircle size={20} />
+                    <CheckCircle size={19} />
                     Add every baby's profile
                   </li>
                 </ul>
                 <div className="exp__cta">
-                  <Link to="/parent/home" className="lk-btn lk-btn--dark">
+                  <Link to="/parent/home" className="lk-btn lk-btn--ink">
                     Open the parent app
                     <ArrowRight size={17} />
                   </Link>
                 </div>
               </div>
-            </Reveal>
+              <div className="exp__screen">
+                <PhoneFrame>
+                  <ParentHomeScreen />
+                </PhoneFrame>
+                <span className="exp__screen-note">Parent · Home</span>
+              </div>
+            </div>
+          </Reveal>
 
-            <Reveal delay={0.1}>
-              <div className="exp exp--staff" id="nicu">
+          <Reveal>
+            <div className="exp exp--staff">
+              <div className="exp__screen">
+                <PhoneFrame>
+                  <StaffDashboardScreen />
+                </PhoneFrame>
+                <span className="exp__screen-note">NICU · Dashboard</span>
+              </div>
+              <div>
                 <span className="exp__kicker">
                   <Pulse size={15} />
                   For NICU Teams
@@ -812,41 +886,40 @@ export default function LandingPage() {
                 </p>
                 <ul className="exp__list">
                   <li>
-                    <CheckCircle size={20} />
+                    <CheckCircle size={19} />
                     Authorized-baby roster
                   </li>
                   <li>
-                    <CheckCircle size={20} />
+                    <CheckCircle size={19} />
                     Live temperature &amp; SpO₂
                   </li>
                   <li>
-                    <CheckCircle size={20} />
+                    <CheckCircle size={19} />
                     High-moisture alert center
                   </li>
                   <li>
-                    <CheckCircle size={20} />
+                    <CheckCircle size={19} />
                     Care history &amp; device pairing
                   </li>
                 </ul>
                 <div className="exp__cta">
-                  <Link to="/staff/babies" className="lk-btn lk-btn--dark">
+                  <Link to="/staff/babies" className="lk-btn lk-btn--lime">
                     Open the NICU workspace
                     <ArrowRight size={17} />
                   </Link>
                 </div>
               </div>
-            </Reveal>
-          </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* Device */}
-      <section className="section" id="device">
+      <section className="section" id="device" style={{ paddingTop: 0 }}>
         <div className="container">
           <div className="device">
             <Reveal>
               <div className="device__art">
-                <span className="device__ring" style={{ width: 340, height: 340, left: '50%', top: '50%', marginLeft: -170, marginTop: -170 }} />
                 <div className="device__badge">
                   <div className="device__badge-inner">
                     <Signal size={52} />
@@ -855,24 +928,31 @@ export default function LandingPage() {
               </div>
             </Reveal>
             <Reveal delay={0.1}>
-              <div className="device__copy">
+              <div>
                 <span className="section__eyebrow">The device</span>
                 <h2 className="section__title">One sensor. Total peace of mind.</h2>
                 <p className="section__sub">
                   A discreet sensor lives in the diaper and talks to the app over Bluetooth —
                   nothing to charge, nothing to learn.
                 </p>
-                <ol className="steps">
-                  {steps.map((s, i) => (
-                    <li key={s.title}>
-                      <span className="step__num">{i + 1}</span>
-                      <div>
-                        <div className="step__title">{s.title}</div>
-                        <div className="step__body">{s.body}</div>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                <ul className="device__specs">
+                  <li>
+                    <span className="device__spec-label">Connectivity</span>
+                    <span className="device__spec-value">Bluetooth LE</span>
+                  </li>
+                  <li>
+                    <span className="device__spec-label">Battery</span>
+                    <span className="device__spec-value">30-day</span>
+                  </li>
+                  <li>
+                    <span className="device__spec-label">Sensors</span>
+                    <span className="device__spec-value">Moisture · Temp · SpO₂</span>
+                  </li>
+                  <li>
+                    <span className="device__spec-label">Rating</span>
+                    <span className="device__spec-value">IPX4 · Medical-grade</span>
+                  </li>
+                </ul>
               </div>
             </Reveal>
           </div>
@@ -906,7 +986,7 @@ export default function LandingPage() {
               Open the app for parents, or step into the NICU workspace for clinical staff.
             </p>
             <div className="final__actions">
-              <Link to="/parent/home" className="lk-btn lk-btn--lime">
+              <Link to="/parent/home" className="lk-btn lk-btn--ink">
                 For parents
                 <ArrowRight size={18} />
               </Link>
@@ -922,7 +1002,7 @@ export default function LandingPage() {
       <footer className="footer">
         <div className="container footer__inner">
           <div className="footer__brand">
-            <span className="brand-dot" />
+            <span className="brand-mark" />
             cini
           </div>
           <div className="footer__note">
@@ -930,8 +1010,7 @@ export default function LandingPage() {
           </div>
           <div className="footer__links">
             <a href="#features">Features</a>
-            <a href="#parents">Parents</a>
-            <a href="#nicu">NICU</a>
+            <a href="#experiences">Experiences</a>
             <a href="#device">Device</a>
           </div>
         </div>
