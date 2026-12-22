@@ -46,8 +46,16 @@ if (!name || !email || !password) {
   process.exit(1);
 }
 
+const normalizedEmail = email.trim().toLowerCase();
+const existing = await pool.query('SELECT id FROM staff_users WHERE lower(email)=$1', [normalizedEmail]);
+if (existing.rowCount) {
+  console.error(`A staff account with email ${normalizedEmail} already exists (id: ${existing.rows[0].id}).`);
+  await pool.end();
+  process.exit(1);
+}
+
 const { salt, hash } = hashPassword(password);
-const staffId = `staff-${makeId('')}`;
+const staffId = makeId('staff');
 await pool.query(
   'INSERT INTO staff_users (id, name, email, phone, role, password_hash, password_salt) VALUES ($1,$2,$3,$4,$5,$6,$7)',
   [staffId, name, email.trim().toLowerCase(), phone, role, hash, salt],

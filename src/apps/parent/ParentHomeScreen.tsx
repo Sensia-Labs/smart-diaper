@@ -31,12 +31,17 @@ export function ParentHomeScreen() {
   const baby = parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
   const firstName = parentAccount?.name.split(' ')[0] || 'Parent';
 
+  const [addError, setAddError] = useState<string | null>(null);
+
   const handleAddBaby = async () => {
+    setAddError(null);
     const ok = await createParentBaby(newName, newBirthDate.trim() || undefined);
     if (ok) {
       setAddOpen(false);
       setNewName('');
       setNewBirthDate('');
+    } else {
+      setAddError('Could not save the baby profile. Check your connection and try again.');
     }
   };
 
@@ -109,6 +114,9 @@ export function ParentHomeScreen() {
                 onChange={(e) => setNewBirthDate(e.target.value)}
               />
             </div>
+            {addError && (
+              <p role="alert" style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{addError}</p>
+            )}
             <PillButton
               variant="parent-lime"
               disabled={!newName.trim()}
@@ -252,8 +260,9 @@ export function ParentHomeScreen() {
                 Diaper changed
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {latestDiaper?.timeLabel ?? baby.lastChangedAt ?? 'No change logged yet'}{' · '}
-                {latestDiaper?.loggedBy ?? 'Logged by you'}
+                {latestDiaper
+                  ? `${latestDiaper.timeLabel} · ${latestDiaper.loggedBy}`
+                  : baby.lastChangedAt || 'No change logged yet'}
               </span>
             </span>
             <img src="/assets/parent/chev-muted.svg" alt="" width={16} height={16} />

@@ -87,10 +87,10 @@ const liveApi = {
     request<ParentBootstrapData>(`/parent/bootstrap?accountId=${encodeURIComponent(accountId)}`),
 
   // Staff mutations
-  acknowledgeAlert: (id: string, by: string) =>
-    request<{ alert: AlertItem }>(`/alerts/${id}/acknowledge`, {
+  acknowledgeAlert: (id: string, by: string, staffId?: string) =>
+    request<{ alert: AlertItem }>(`/alerts/${encodeURIComponent(id)}/acknowledge`, {
       method: 'POST',
-      body: JSON.stringify({ by }),
+      body: JSON.stringify({ by, staffId }),
     }),
   saveCareRecord: (input: {
     babyId: string;
@@ -98,6 +98,7 @@ const liveApi = {
     diaperChecked: boolean;
     skinInspected: boolean;
     savedBy: string;
+    staffId?: string;
   }) =>
     request<{ record: CareRecord }>('/care-records', {
       method: 'POST',
@@ -107,6 +108,7 @@ const liveApi = {
     babyId: string;
     deviceType: 'diaper' | 'garment';
     newSensorId: string;
+    staffId?: string;
   }) =>
     request<{ ok: boolean }>('/devices/pair', {
       method: 'POST',
@@ -125,6 +127,7 @@ const liveApi = {
     timeLabel: string;
     skinChecked: boolean;
     notes?: string;
+    accountId?: string;
   }) =>
     request<{ entry: DiaperLog }>('/parent/diaper-logs', {
       method: 'POST',
@@ -135,6 +138,7 @@ const liveApi = {
     kind: 'feed' | 'sleep';
     detail?: string;
     amountMl?: number;
+    accountId?: string;
   }) =>
     request<{ entry: FeedLog | SleepLog }>('/parent/feed-sleep', {
       method: 'POST',

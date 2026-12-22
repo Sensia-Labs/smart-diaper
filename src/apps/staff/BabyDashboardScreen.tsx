@@ -28,7 +28,7 @@ export function BabyDashboardScreen() {
             <h2 className="diaper-hero__title">Smart Diaper</h2>
             <div className="diaper-hero__battery">
               <img src="/assets/staff/battery.svg" alt="" width={18} height={18} />
-              <span className="staff-mono">{diaper?.batteryPct ?? 0}%</span>
+              <span className="staff-mono">{diaper ? `${diaper.batteryPct}%` : '—'}</span>
             </div>
           </div>
 
@@ -71,7 +71,7 @@ export function BabyDashboardScreen() {
               {isHighMoisture ? 'Last detected' : 'Last synced'}
             </span>
             <span className="diaper-hero__meta-time staff-mono">
-              {isHighMoisture ? diaper?.lastDetectedAt : diaper?.lastSync}
+              {(isHighMoisture ? diaper?.lastDetectedAt : diaper?.lastSync) || '—'}
             </span>
           </div>
 
@@ -166,11 +166,13 @@ export function BabyDashboardScreen() {
           <button
             type="button"
             className="notice-card-btn"
-            onClick={() => navigate('/staff/timeline')}
+            onClick={() => navigate('/staff/devices')}
           >
             <div>
-              <p className="notice-card__title">Garment offline</p>
-              <p className="notice-card__body">Readings are not live. Check the garment sensor.</p>
+              <p className="notice-card__title">{garment ? 'Garment offline' : 'No garment paired'}</p>
+              <p className="notice-card__body">
+                {garment ? 'Readings are not live. Check the garment sensor.' : 'Pair a smart garment to see live readings.'}
+              </p>
             </div>
             <img src="/assets/staff/chevron-right.svg" alt="" width={22} height={22} />
           </button>

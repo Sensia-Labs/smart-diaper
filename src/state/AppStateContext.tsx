@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import type {
   AlertItem,
@@ -15,6 +15,30 @@ import type {
   SleepLog,
   StaffUser,
 } from '../types/cini';
+
+// ---- Session persistence ---------------------------------------------------
+// Only the signed-in identity (no password) is kept, so a page refresh or an
+// app restart does not sign the user out. Data is always re-fetched.
+const STAFF_SESSION_KEY = 'cini:session:staff';
+const PARENT_SESSION_KEY = 'cini:session:parent';
+
+function readSession<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSession(key: string, value: unknown): void {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage unavailable (private mode) — session just won't persist */
+  }
+}
 
 function formatTime24(): string {
   return new Date().toTimeString().slice(0, 8);
@@ -68,7 +92,7 @@ interface AppStateContextValue {
   signUpParent: (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   signInParent: (email: string, password: string) => Promise<boolean>;
   signOutParent: () => void;
-  updateParentAccount: (updates: Partial<ParentAccount>) => void;
+  updateParentAccount: (updates: Partial<ParentAccount>) => Promise<{ ok: boolean; error?: string }>;
   parentBabies: ParentBaby[];
   selectedParentBabyId: string;
   selectParentBaby: (babyId: string) => void;
@@ -100,7 +124,7 @@ const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   // Staff
-  const [staffUser, setStaffUser] = useState<StaffUser | null>(null);
+  const [staffUser, setStaffUserState] = useState<StaffUser | null>(() => readSession<StaffUser>(STAFF_SESSION_KEY));
   const [babies, setBabies] = useState<Baby[]>([]);
   const [selectedBabyId, setSelectedBabyId] = useState<string>('');
   const [diapers, setDiapers] = useState<DiaperDevice[]>([]);
@@ -110,7 +134,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [moisturePoints, setMoisturePoints] = useState<MoisturePoint[]>([]);
 
   // Parent
-  const [parentAccount, setParentAccount] = useState<ParentAccount | null>(null);
+  const [parentAccount, setParentAccountState] = useState<ParentAccount | null>(() =>
+    readSession<ParentAccount>(PARENT_SESSION_KEY),
+  );
+
+  const setStaffUser = (user: StaffUser | null) => {
+    setStaffUserState(user);
+    writeSession(STAFF_SESSION_KEY, user);
+  };
+  const setParentAccount = (account: ParentAccount | null) => {
+    setParentAccountState(account);
+    writeSession(PARENT_SESSION_KEY, account);
+  };
   const [parentBabies, setParentBabies] = useState<ParentBaby[]>([]);
   const [selectedParentBabyId, setSelectedParentBabyId] = useState<string>('');
   const [diaperLogs, setDiaperLogs] = useState<DiaperLog[]>([]);
@@ -118,7 +153,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([]);
   const [parentNotifications, setParentNotifications] = useState<ParentNotification[]>([]);
 
-  const loadStaffBootstrap = async (staffId: string) => {
+  const loadStaffBootstrap = async (staffId: string, keepSelection = false) => {
     const data = await api.fetchStaffBootstrap(staffId);
     setBabies(data.babies);
     setDiapers(data.diapers);
@@ -126,26 +161,58 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setAlerts(data.alerts);
     setCareRecords(data.careRecords);
     setMoisturePoints(data.moisturePoints);
-    setSelectedBabyId(data.babies[0]?.id ?? '');
+    setSelectedBabyId((current) =>
+      keepSelection && data.babies.some((b) => b.id === current) ? current : data.babies[0]?.id ?? '',
+    );
   };
 
-  const loadParentBootstrap = async (accountId: string) => {
+  const loadParentBootstrap = async (accountId: string, keepSelection = false) => {
     const data = await api.fetchParentBootstrap(accountId);
+    if (!data.account) throw new Error('Account not found.');
     setParentAccount(data.account);
     setParentBabies(data.babies);
     setDiaperLogs(data.diaperLogs);
     setFeedLogs(data.feedLogs);
     setSleepLogs(data.sleepLogs);
     setParentNotifications(data.notifications);
-    setSelectedParentBabyId(data.babies[0]?.id ?? '');
+    setSelectedParentBabyId((current) =>
+      keepSelection && data.babies.some((b) => b.id === current) ? current : data.babies[0]?.id ?? '',
+    );
+  };
+
+  // Restore saved sessions once on start-up. If the account no longer exists
+  // (or the server rejects it) the session is cleared and the route guard
+  // sends the user back to sign-in.
+  useEffect(() => {
+    const savedStaff = readSession<StaffUser>(STAFF_SESSION_KEY);
+    if (savedStaff) {
+      loadStaffBootstrap(savedStaff.id).catch(() => signOutStaff());
+    }
+    const savedParent = readSession<ParentAccount>(PARENT_SESSION_KEY);
+    if (savedParent) {
+      loadParentBootstrap(savedParent.id).catch(() => signOutParent());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Screens update immediately (optimistic UI). If the server then rejects the
+  // write, re-fetch so the screen shows what was really saved instead of a
+  // change that silently never happened.
+  const resyncStaff = (err: unknown) => {
+    console.error('[cini] staff update failed, reloading from server:', err);
+    if (staffUser) loadStaffBootstrap(staffUser.id, true).catch(() => {});
+  };
+  const resyncParent = (err: unknown) => {
+    console.error('[cini] parent update failed, reloading from server:', err);
+    if (parentAccount) loadParentBootstrap(parentAccount.id, true).catch(() => {});
   };
 
   // ---- Staff auth -----------------------------------------------------------
   const signInStaff = async (identifier: string, password: string) => {
     try {
       const { user } = await api.signInStaff(identifier, password);
-      setStaffUser(user);
       await loadStaffBootstrap(user.id);
+      setStaffUser(user);
       return true;
     } catch {
       return false;
@@ -189,7 +256,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const signInParent = async (email: string, password: string) => {
     try {
       const { account } = await api.signInParent(email, password);
-      setParentAccount(account);
       await loadParentBootstrap(account.id);
       return true;
     } catch {
@@ -207,11 +273,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setSelectedParentBabyId('');
   };
 
-  const updateParentAccount = (updates: Partial<ParentAccount>) => {
-    if (!parentAccount) return;
-    const next = { ...parentAccount, ...updates };
-    setParentAccount(next);
-    api.updateParentAccount(parentAccount.id, updates).catch(() => {});
+  const updateParentAccount = async (updates: Partial<ParentAccount>) => {
+    if (!parentAccount) return { ok: false, error: 'You are signed out.' };
+    try {
+      const { account } = await api.updateParentAccount(parentAccount.id, updates);
+      setParentAccount(account);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : 'Could not save your profile.' };
+    }
   };
 
   const selectParentBaby = (babyId: string) => {
@@ -256,7 +326,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         a.id === alertId ? { ...a, acknowledgedBy: who, acknowledgedAt: now } : a,
       ),
     );
-    api.acknowledgeAlert(alertId, who).catch(() => {});
+    api.acknowledgeAlert(alertId, who, staffUser?.id).catch(resyncStaff);
   };
 
   const saveCareRecord: AppStateContextValue['saveCareRecord'] = ({
@@ -302,7 +372,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       );
     }
 
-    api.saveCareRecord({ babyId, diaperChanged, diaperChecked, skinInspected, savedBy }).catch(() => {});
+    api
+      .saveCareRecord({ babyId, diaperChanged, diaperChecked, skinInspected, savedBy, staffId: staffUser?.id })
+      .catch(resyncStaff);
     return record;
   };
 
@@ -330,7 +402,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         ),
       );
     }
-    api.pairOrSwapSensor({ babyId, deviceType, newSensorId }).catch(() => {});
+    api.pairOrSwapSensor({ babyId, deviceType, newSensorId, staffId: staffUser?.id }).catch(resyncStaff);
   };
 
   // ---- Parent actions --------------------------------------------------------
@@ -376,7 +448,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           : b,
       ),
     );
-    api.logDiaperChange({ babyId, type, timeLabel: displayTime, skinChecked, notes }).catch(() => {});
+    api
+      .logDiaperChange({ babyId, type, timeLabel: displayTime, skinChecked, notes, accountId: parentAccount?.id })
+      .catch(resyncParent);
   };
 
   const logFeedOrSleep: AppStateContextValue['logFeedOrSleep'] = ({ babyId, kind, detail, amountMl }) => {
@@ -401,17 +475,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         ),
       );
     }
-    api.logFeedOrSleep({ babyId, kind, detail, amountMl }).catch(() => {});
+    api.logFeedOrSleep({ babyId, kind, detail, amountMl, accountId: parentAccount?.id }).catch(resyncParent);
   };
 
   const markNotificationRead = (id: string) => {
     setParentNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, unread: false } : n)));
-    if (parentAccount) api.markNotificationsRead(id, parentAccount.id).catch(() => {});
+    if (parentAccount) api.markNotificationsRead(id, parentAccount.id).catch(resyncParent);
   };
 
   const markAllNotificationsRead = () => {
     setParentNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
-    if (parentAccount) api.markNotificationsRead(undefined, parentAccount.id).catch(() => {});
+    if (parentAccount) api.markNotificationsRead(undefined, parentAccount.id).catch(resyncParent);
   };
 
   return (

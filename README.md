@@ -118,11 +118,17 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-Set the API base URL in a frontend `.env` (copy `.env.example`):
+Set the data source and API base URL in a frontend `.env` (copy `.env.example`):
 
 ```dotenv
+VITE_DATA_MODE=api                      # default is "demo"
 VITE_API_URL=http://localhost:4000/api
 ```
+
+> **Data mode.** Without `VITE_DATA_MODE=api` the app runs in **demo mode**:
+> it never calls the backend and keeps sample data in the browser's
+> localStorage (see `src/api/demo.ts`). Use demo mode for showcases only —
+> its passwords are stored in plain text in the browser.
 
 Production build: `npm run build` (outputs `dist/`).
 

@@ -73,14 +73,14 @@ export function DevicesPairingScreen() {
               <p className="device-metric__label">Battery</p>
               <div className="device-metric__value">
                 <span className="staff-mono" style={{ fontSize: 18 }}>
-                  {diaper?.batteryPct ?? 0}%
+                  {diaper ? `${diaper.batteryPct}%` : '—'}
                 </span>
               </div>
             </div>
           </div>
 
           <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#6b6c76' }}>
-            {diaper?.id ?? 'SD-0892'} · Synced {diaper?.lastSync ?? '14:32:10'}
+            {diaper ? `${diaper.id} · Synced ${diaper.lastSync || '—'}` : 'No diaper sensor paired yet'}
           </p>
 
           <PillButton
@@ -89,7 +89,7 @@ export function DevicesPairingScreen() {
             leadingIcon={
               <img src="/assets/staff/pair-sensor-bluetooth.svg" alt="" width={22} height={22} />
             }
-            onClick={() => openPairConfirm('diaper', diaper?.id ?? 'SD-0892')}
+            onClick={() => openPairConfirm('diaper', diaper?.id ?? '')}
           >
             Pair / Swap Sensor
           </PillButton>
@@ -148,17 +148,20 @@ export function DevicesPairingScreen() {
               <p className="device-metric__label">Battery</p>
               <div className="device-metric__value">
                 <span style={{ fontSize: 14, fontWeight: 500, color: '#6b6c76' }}>
-                  {garment?.connected
+                  {!garment
+                    ? '—'
+                    : garment.connected
                     ? `${garment.batteryPct}%`
-                    : `${garment?.batteryPct ?? 18}% · last known`}
+                    : `${garment.batteryPct}% · last known`}
                 </span>
               </div>
             </div>
           </div>
 
           <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#6b6c76' }}>
-            {garment?.id ?? 'SG-0892'} ·{' '}
-            {garment?.connected ? `Synced ${garment.lastSeen}` : `Last seen ${garment?.lastSeen ?? '14:30:42'}`}
+            {!garment
+              ? 'No smart garment paired yet'
+              : `${garment.id} · ${garment.connected ? 'Synced' : 'Last seen'} ${garment.lastSeen || '—'}`}
           </p>
 
           <PillButton
@@ -167,7 +170,7 @@ export function DevicesPairingScreen() {
             leadingIcon={
               <img src="/assets/staff/pair-sensor-bluetooth.svg" alt="" width={22} height={22} />
             }
-            onClick={() => openPairConfirm('garment', garment?.id ?? 'SG-0892')}
+            onClick={() => openPairConfirm('garment', garment?.id ?? '')}
           >
             Pair / Swap Sensor
           </PillButton>

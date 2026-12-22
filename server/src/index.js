@@ -46,6 +46,14 @@ async function main() {
     res.status(404).json({ error: `Not found: ${req.method} ${req.path}` });
   });
 
+  // Errors raised before the API router (e.g. malformed JSON bodies).
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, _req, res, _next) => {
+    if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Malformed JSON body.' });
+    console.error('[api] unexpected error:', err);
+    res.status(500).json({ error: 'Something went wrong on the server.' });
+  });
+
   app.listen(PORT, () => {
     console.log(`[api] CINI Smart Diaper API listening on http://localhost:${PORT} (postgres)`);
   });

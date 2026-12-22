@@ -2,8 +2,9 @@
 -- CINI Smart Diaper — PostgreSQL schema
 -- -----------------------------------------------------------------------------
 -- A single-file schema for the CINI NICU + parent care app.
--- Ids are stable human-readable TEXT primary keys that mirror the frontend mock
--- data, so the seed can be loaded verbatim and the API contract stays 1:1.
+-- Ids are human-readable TEXT primary keys. Column names are snake_case; the
+-- API (server/src/store.js) maps every row to the camelCase shapes in
+-- src/types/cini.ts before sending it to the app.
 -- =============================================================================
 
 BEGIN;
@@ -168,6 +169,20 @@ CREATE TABLE IF NOT EXISTS parent_notifications (
   unread     BOOLEAN NOT NULL DEFAULT true,
   icon       TEXT NOT NULL CHECK (icon IN ('diaper', 'book', 'bluetooth'))
 );
+
+-- ---------------------------------------------------------------------------
+-- Insertion timestamps. The *_label / *_at TEXT columns are display strings
+-- ("2:15 PM", "14:32:10") that do not sort chronologically, so lists are
+-- ordered by created_at instead. ALTER ... IF NOT EXISTS upgrades databases
+-- created before these columns existed.
+-- ---------------------------------------------------------------------------
+ALTER TABLE alerts               ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE care_records         ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE moisture_points      ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE diaper_logs          ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE feed_logs            ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE sleep_logs           ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE parent_notifications ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 -- Useful indexes
 CREATE INDEX IF NOT EXISTS idx_diaper_devices_baby   ON diaper_devices(baby_id);

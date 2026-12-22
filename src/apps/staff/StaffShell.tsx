@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TabBar, type TabItem } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
+import { useIsDesktop } from '../../hooks/useIsDesktop';
 import './staff.css';
 
 interface StaffShellProps {
@@ -20,11 +21,15 @@ export function StaffShell({
   children,
 }: StaffShellProps) {
   const navigate = useNavigate();
+  const isDesktop = useIsDesktop();
   const {
     staffUser,
     signOutStaff,
     selectedBabyId,
+    selectBaby,
+    authorizedBabies,
     diapers,
+    alerts,
     activeAlertCount,
   } = useAppState();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -37,7 +42,7 @@ export function StaffShell({
       label: 'Dashboard',
       activeIconSrc: '/assets/staff/tab-dashboard-active.svg',
       idleIconSrc: '/assets/staff/tab-dashboard-idle.svg',
-      onSelect: () => navigate('/staff/babies'),
+      onSelect: () => navigate(isDesktop ? '/staff/dashboard' : '/staff/babies'),
     },
     {
       id: 'alerts',
@@ -63,6 +68,117 @@ export function StaffShell({
     },
   ];
 
+  const signOut = () => {
+    setMenuOpen(false);
+    signOutStaff();
+    navigate('/staff/sign-in');
+  };
+
+  const babyPill = showBabyPill && (
+    <button
+      type="button"
+      className="staff-baby-pill"
+      onClick={() => navigate('/staff/babies')}
+      title="Switch authorized baby"
+    >
+      <span className="staff-baby-pill__id">{selectedBabyId}</span>
+      <span className="staff-baby-pill__ble">
+        <img src="/assets/staff/bluetooth-connected.svg" alt="" width={20} height={20} aria-hidden="true" />
+        <span>{selectedDiaper?.connected ? 'Diaper connected' : 'Diaper disconnected'}</span>
+      </span>
+    </button>
+  );
+
+  // ---------------------------------------------------------------- Desktop
+  if (isDesktop) {
+    // Babies with an active alert first, same rule as the phone list.
+    const sortedBabies = [...authorizedBabies].sort((a, b) => {
+      const pa = alerts.some((x) => x.babyId === a.id && x.status === 'active') ? 0 : 1;
+      const pb = alerts.some((x) => x.babyId === b.id && x.status === 'active') ? 0 : 1;
+      return pa - pb || a.id.localeCompare(b.id);
+    });
+
+    return (
+      <div className="staff-theme desk">
+        <aside className="desk-side" aria-label="NICU workspace">
+          <div className="desk-side__brand">
+            <span className="staff-header__wordmark">CINI</span>
+            <span className="staff-header__workspace">NICU workspace</span>
+          </div>
+
+          <nav className="desk-nav" aria-label="Staff workspace navigation">
+            {tabs.map((t) => {
+              const active = t.id === activeTab;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`desk-nav__item ${active ? 'desk-nav__item--active' : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={t.onSelect}
+                >
+                  <img src={active ? t.activeIconSrc : t.idleIconSrc} alt="" width={22} height={22} />
+                  <span>{t.label}</span>
+                  {!!t.badgeCount && <span className="desk-nav__badge">{t.badgeCount}</span>}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="desk-side__section">
+            <p className="desk-side__label">Authorized babies · {authorizedBabies.length}</p>
+            <ul className="desk-babies">
+              {sortedBabies.map((b) => {
+                const hasAlert = alerts.some((x) => x.babyId === b.id && x.status === 'active');
+                const wet = diapers.find((d) => d.babyId === b.id)?.moistureLevel === 'high';
+                const active = b.id === selectedBabyId;
+                return (
+                  <li key={b.id}>
+                    <button
+                      type="button"
+                      className={`desk-baby ${active ? 'desk-baby--active' : ''}`}
+                      aria-current={active ? 'true' : undefined}
+                      onClick={() => {
+                        selectBaby(b.id);
+                        if (activeTab === 'alerts' || activeTab === 'dashboard') navigate('/staff/dashboard');
+                      }}
+                    >
+                      <span className={`desk-baby__dot ${hasAlert ? 'desk-baby__dot--alert' : ''}`} aria-hidden="true" />
+                      <span className="desk-baby__id">{b.id}</span>
+                      <span className="desk-baby__meta">
+                        {hasAlert ? (wet ? 'Check' : 'Attention') : `${b.gestationalAge.weeks}w+${b.gestationalAge.days}d`}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="desk-side__account">
+            <div>
+              <p className="desk-side__name">{staffUser?.name ?? 'Clinical Staff'}</p>
+              <p className="desk-side__role">{staffUser?.role ?? 'NICU Workspace'}</p>
+            </div>
+            <button type="button" className="desk-side__signout" onClick={signOut}>Sign out</button>
+          </div>
+        </aside>
+
+        <div className="desk-main">
+          <header className="desk-main__head">
+            <div>
+              <h1 className="staff-header__title">{title}</h1>
+              {subtitle && <p className="staff-header__subtitle">{subtitle}</p>}
+            </div>
+            {babyPill}
+          </header>
+          <main className="staff-content desk-main__content">{children}</main>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------------------------------------------------------------- Phone
   return (
     <div className="staff-theme staff-screen">
       <header className="staff-header">
@@ -85,58 +201,21 @@ export function StaffShell({
               <div className="staff-account-menu" role="menu">
                 <p className="staff-account-menu__name">{staffUser?.name ?? 'Clinical Staff'}</p>
                 <p className="staff-account-menu__role">{staffUser?.role ?? 'NICU Workspace'}</p>
-                <button
-                  type="button"
-                  className="staff-account-menu__signout"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    signOutStaff();
-                    navigate('/staff/sign-in');
-                  }}
-                >
+                <button type="button" className="staff-account-menu__signout" onClick={signOut}>
                   Sign out
                 </button>
               </div>
             )}
           </div>
         </div>
-
         <h1 className="staff-header__title">{title}</h1>
         {subtitle && <p className="staff-header__subtitle">{subtitle}</p>}
-
-        {showBabyPill && (
-          <button
-            type="button"
-            className="staff-baby-pill"
-            onClick={() => navigate('/staff/babies')}
-            title="Switch authorized baby"
-          >
-            <span className="staff-baby-pill__id">{selectedBabyId}</span>
-            <span className="staff-baby-pill__ble">
-              <img
-                src="/assets/staff/bluetooth-connected.svg"
-                alt=""
-                width={20}
-                height={20}
-                aria-hidden="true"
-              />
-              <span>
-                {selectedDiaper?.connected ? 'Diaper connected' : 'Diaper disconnected'}
-              </span>
-            </span>
-          </button>
-        )}
+        {babyPill}
       </header>
 
       <main className="staff-content">{children}</main>
 
-      <TabBar
-        items={tabs}
-        activeId={activeTab}
-        variant="staff"
-        ariaLabel="Staff workspace navigation"
-      />
+      <TabBar items={tabs} activeId={activeTab} variant="staff" ariaLabel="Staff workspace navigation" />
     </div>
   );
 }
-

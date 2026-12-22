@@ -243,11 +243,25 @@ export function EditParentProfileScreen() {
   const [email, setEmail] = useState(parentAccount?.email ?? '');
   const [phone, setPhone] = useState(parentAccount?.phone ?? '');
   const [role, setRole] = useState(parentAccount?.role ?? 'Parent');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateParentAccount({ name, email, phone, role });
-    navigate('/parent/profile');
+    setError(null);
+    if (!name.trim()) {
+      setError('Please enter your name.');
+      return;
+    }
+    if (!email.trim().includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    setSaving(true);
+    const res = await updateParentAccount({ name, email, phone, role });
+    setSaving(false);
+    if (res.ok) navigate('/parent/profile');
+    else setError(res.error ?? 'Could not save your profile.');
   };
 
   return (
@@ -343,7 +357,10 @@ export function EditParentProfileScreen() {
         </div>
 
         <div style={{ marginTop: 'auto' }}>
-          <PillButton type="submit" variant="parent-lime" size="lg">
+          {error && (
+            <p role="alert" style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
+          )}
+          <PillButton type="submit" variant="parent-lime" size="lg" disabled={saving}>
             Save changes
           </PillButton>
         </div>

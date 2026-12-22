@@ -689,7 +689,7 @@ export const demoApi = {
   },
 
   // ---- Staff actions -------------------------------------------------------
-  async acknowledgeAlert(id: string, by: string): Promise<{ alert: AlertItem }> {
+  async acknowledgeAlert(id: string, by: string, _staffId?: string): Promise<{ alert: AlertItem }> {
     const db = loadDb();
     const alert = db.alerts.find((candidate) => candidate.id === id);
     if (!alert) throw new Error('Alert not found.');
@@ -705,6 +705,7 @@ export const demoApi = {
     diaperChecked: boolean;
     skinInspected: boolean;
     savedBy: string;
+    staffId?: string;
   }): Promise<{ record: CareRecord }> {
     const db = loadDb();
     const savedAt = now24();
@@ -748,6 +749,7 @@ export const demoApi = {
     babyId: string;
     deviceType: 'diaper' | 'garment';
     newSensorId: string;
+    staffId?: string;
   }): Promise<{ ok: boolean }> {
     const db = loadDb();
     const now = now24();
@@ -825,6 +827,7 @@ export const demoApi = {
     timeLabel: string;
     skinChecked: boolean;
     notes?: string;
+    accountId?: string;
   }): Promise<{ entry: DiaperLog }> {
     const db = loadDb();
     const entry: DiaperLog = {
@@ -869,6 +872,7 @@ export const demoApi = {
     kind: 'feed' | 'sleep';
     detail?: string;
     amountMl?: number;
+    accountId?: string;
   }): Promise<{ entry: FeedLog | SleepLog }> {
     const db = loadDb();
     const timeLabel = now12();

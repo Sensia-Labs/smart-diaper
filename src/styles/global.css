@@ -1,5 +1,6 @@
 @import './tokens-staff.css';
 @import './tokens-parent.css';
+@import './desktop.css';
 
 *,
 *::before,
