@@ -67,6 +67,7 @@ export function AdminConsole() {
           <div><b>{admin.name}</b><small>{admin.email}</small></div>
           <button type="button" className="adm-link" onClick={signOut}>Sign out</button>
         </div>
+        <p className="adm-version">Version {__APP_VERSION__}</p>
       </aside>
 
       <main className="adm-main">

@@ -155,6 +155,7 @@ const liveApi = {
     kind: 'feed' | 'sleep';
     detail?: string;
     amountMl?: number;
+    timeLabel?: string;
     accountId?: string;
   }) =>
     request<{ entry: FeedLog | SleepLog }>('/parent/feed-sleep', {

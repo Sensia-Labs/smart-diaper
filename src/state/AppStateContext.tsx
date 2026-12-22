@@ -115,6 +115,8 @@ interface AppStateContextValue {
     kind: 'feed' | 'sleep';
     detail: string;
     amountMl?: number;
+    /** Display time chosen by the parent; defaults to now. */
+    timeLabel?: string;
   }) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
@@ -415,6 +417,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     notes,
   }) => {
     const displayTime = isNow ? formatTime12() : timeLabel;
+    // Back-filled entries from yesterday go in the journal but not in today's totals.
+    const earlier = displayTime.startsWith('Yesterday');
+    const at = earlier ? `yesterday at ${displayTime.slice('Yesterday, '.length)}` : `at ${displayTime}`;
     const entry: DiaperLog = {
       id: `dl-${Date.now()}`,
       babyId,
@@ -431,7 +436,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         babyId,
         family: 'care',
         title: 'Diaper change logged',
-        body: `A ${type.toLowerCase()} diaper change was recorded at ${displayTime}.`,
+        body: `A ${type.toLowerCase()} diaper change was recorded ${at}.`,
         timeLabel: 'Just now',
         group: 'TODAY',
         unread: true,
@@ -443,7 +448,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     ]);
     setParentBabies((prev) =>
       prev.map((b) =>
-        b.id === babyId
+        b.id === babyId && !earlier
           ? { ...b, moistureDetected: false, lastChangedAt: displayTime, lastChangedAgo: 'Just now', diaperChangesToday: b.diaperChangesToday + 1 }
           : b,
       ),
@@ -453,15 +458,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       .catch(resyncParent);
   };
 
-  const logFeedOrSleep: AppStateContextValue['logFeedOrSleep'] = ({ babyId, kind, detail, amountMl }) => {
-    const now = formatTime12();
+  const logFeedOrSleep: AppStateContextValue['logFeedOrSleep'] = ({ babyId, kind, detail, amountMl, timeLabel }) => {
+    const now = timeLabel?.trim() || formatTime12();
+    const earlier = now.startsWith('Yesterday');
     if (kind === 'feed') {
       const ml = amountMl || 120;
       setFeedLogs((prev) => [
         { id: `fl-${Date.now()}`, babyId, timeLabel: now, amountMl: ml, method: detail || 'Bottle feed' },
         ...prev,
       ]);
-      setParentBabies((prev) => prev.map((b) => (b.id === babyId ? { ...b, feedsToday: b.feedsToday + 1 } : b)));
+      setParentBabies((prev) => prev.map((b) => (b.id === babyId && !earlier ? { ...b, feedsToday: b.feedsToday + 1 } : b)));
     } else {
       setSleepLogs((prev) => [
         { id: `sl-${Date.now()}`, babyId, title: 'Woke up from a nap', timeLabel: now, durationLabel: detail || '1h 30m' },
@@ -469,13 +475,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       ]);
       setParentBabies((prev) =>
         prev.map((b) =>
-          b.id === babyId
+          b.id === babyId && !earlier
             ? { ...b, sleepTodayLabel: addDurationLabels(b.sleepTodayLabel, detail || '1h 30m') }
             : b,
         ),
       );
     }
-    api.logFeedOrSleep({ babyId, kind, detail, amountMl, accountId: parentAccount?.id }).catch(resyncParent);
+    api.logFeedOrSleep({ babyId, kind, detail, amountMl, timeLabel: now, accountId: parentAccount?.id }).catch(resyncParent);
   };
 
   const markNotificationRead = (id: string) => {

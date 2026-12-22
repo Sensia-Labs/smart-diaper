@@ -1,0 +1,13 @@
+.tf { display: grid; gap: 8px; }
+.tf__label { font-size: 16px; }
+.tf__row { display: flex; gap: 10px; flex-wrap: wrap; }
+.tf__seg { display: flex; padding: 4px; border-radius: 28px; background: #f0f1f3; flex: 0 0 auto; }
+.tf__seg button { height: 48px; padding: 0 16px; border: 0; border-radius: 24px; background: transparent; font: 600 14px Inter, sans-serif; color: #5b5e66; cursor: pointer; }
+.tf__seg button.is-on { background: #fff; color: #101117; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.tf__time { flex: 1 1 150px; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 16px; border-radius: 28px; background: #fff; border: 1px solid #e4e5e9; }
+.tf__time input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: 600 17px Inter, sans-serif; color: #101117; outline: none; }
+.tf__time:focus-within { border-color: #101117; }
+.tf__foot { min-height: 18px; }
+.tf__hint { font-size: 13px; color: #70727a; }
+.tf__now { border: 0; background: none; padding: 0; font: 600 13px Inter, sans-serif; color: #101117; text-decoration: underline; cursor: pointer; }
+.tf__error { margin: 0; font-size: 13px; font-weight: 600; color: #c2410c; }

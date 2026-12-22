@@ -46,7 +46,7 @@ export function AppStart() {
           <span>Your assigned babies, alerts and care</span>
         </Link>
         <Link className="start__admin" to="/admin/sign-in">Hospital admin sign in</Link>
-        <p className="start__note">Vigilance aid only · non-diagnostic</p>
+        <p className="start__note">Vigilance aid only · non-diagnostic · v{__APP_VERSION__}</p>
       </div>
     </main>
   );

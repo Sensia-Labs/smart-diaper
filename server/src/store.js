@@ -476,7 +476,10 @@ export function createStore(pool) {
     if (!babyId) throw new HttpError(400, 'babyId is required.');
     if (!['Wet', 'Dirty', 'Both'].includes(type)) throw new HttpError(400, "type must be 'Wet', 'Dirty' or 'Both'.");
     if (accountId) await assertParentBaby(accountId, babyId);
-    const label = String(timeLabel ?? '').trim() || hm12();
+    const label = String(timeLabel ?? '').trim().slice(0, 40) || hm12();
+    // Back-filled entries from yesterday go in the journal but not in today's totals.
+    const earlier = label.startsWith('Yesterday');
+    const at = earlier ? `yesterday at ${label.slice('Yesterday, '.length)}` : `at ${label}`;
     const cleanNotes = typeof notes === 'string' && notes.trim() ? notes.trim() : null;
     const id = makeId('dl');
     const client = await pool.connect();
@@ -486,10 +489,12 @@ export function createStore(pool) {
         'INSERT INTO diaper_logs (id, baby_id, type, time_label, skin_checked, notes, logged_by) VALUES ($1,$2,$3,$4,$5,$6,$7)',
         [id, babyId, type, label, skinChecked, cleanNotes, loggedBy],
       );
-      await client.query(
-        "UPDATE parent_babies SET moisture_detected=false, last_changed_at=$1, last_changed_ago='Just now', diaper_changes_today=diaper_changes_today+1 WHERE id=$2",
-        [label, babyId],
-      );
+      if (!earlier) {
+        await client.query(
+          "UPDATE parent_babies SET moisture_detected=false, last_changed_at=$1, last_changed_ago='Just now', diaper_changes_today=diaper_changes_today+1 WHERE id=$2",
+          [label, babyId],
+        );
+      }
       // Same side effects the app shows immediately, so they survive a reload.
       await client.query(
         "UPDATE parent_notifications SET unread=false WHERE baby_id=$1 AND title='Moisture detected'",
@@ -498,7 +503,7 @@ export function createStore(pool) {
       await client.query(
         `INSERT INTO parent_notifications (id, baby_id, family, title, body, time_label, grp, unread, icon)
          VALUES ($1,$2,'care','Diaper change logged',$3,'Just now','TODAY',true,'book')`,
-        [makeId('pn'), babyId, `A ${type.toLowerCase()} diaper change was recorded at ${label}.`],
+        [makeId('pn'), babyId, `A ${type.toLowerCase()} diaper change was recorded ${at}.`],
       );
       await client.query('COMMIT');
     } catch (e) {
@@ -510,26 +515,29 @@ export function createStore(pool) {
     return { id, babyId, type, timeLabel: label, skinChecked, notes: cleanNotes ?? undefined, loggedBy };
   }
 
-  async function logFeedOrSleep({ accountId, babyId, kind, detail, amountMl }) {
+  async function logFeedOrSleep({ accountId, babyId, kind, detail, amountMl, timeLabel }) {
     if (!babyId) throw new HttpError(400, 'babyId is required.');
     if (kind !== 'feed' && kind !== 'sleep') throw new HttpError(400, "kind must be 'feed' or 'sleep'.");
     if (accountId) await assertParentBaby(accountId, babyId);
-    const now = hm12();
+    const now = String(timeLabel ?? '').trim().slice(0, 40) || hm12();
+    const earlier = now.startsWith('Yesterday');
     if (kind === 'feed') {
       const ml = amountMl > 0 ? Math.round(amountMl) : 120;
       const id = makeId('fl');
       await pool.query('INSERT INTO feed_logs (id, baby_id, time_label, amount_ml, method) VALUES ($1,$2,$3,$4,$5)', [id, babyId, now, ml, detail || 'Bottle feed']);
-      await pool.query('UPDATE parent_babies SET feeds_today=feeds_today+1 WHERE id=$1', [babyId]);
+      if (!earlier) await pool.query('UPDATE parent_babies SET feeds_today=feeds_today+1 WHERE id=$1', [babyId]);
       return { id, babyId, timeLabel: now, amountMl: ml, method: detail || 'Bottle feed' };
     }
     const duration = detail || '1h 30m';
     const id = makeId('sl');
     await pool.query('INSERT INTO sleep_logs (id, baby_id, title, time_label, duration_label) VALUES ($1,$2,$3,$4,$5)', [id, babyId, 'Woke up from a nap', now, duration]);
-    const { rows } = await pool.query('SELECT sleep_today_label FROM parent_babies WHERE id=$1', [babyId]);
-    await pool.query('UPDATE parent_babies SET sleep_today_label=$1 WHERE id=$2', [
-      addDurationLabels(rows[0]?.sleep_today_label ?? '', duration),
-      babyId,
-    ]);
+    if (!earlier) {
+      const { rows } = await pool.query('SELECT sleep_today_label FROM parent_babies WHERE id=$1', [babyId]);
+      await pool.query('UPDATE parent_babies SET sleep_today_label=$1 WHERE id=$2', [
+        addDurationLabels(rows[0]?.sleep_today_label ?? '', duration),
+        babyId,
+      ]);
+    }
     return { id, babyId, title: 'Woke up from a nap', timeLabel: now, durationLabel: duration };
   }
 

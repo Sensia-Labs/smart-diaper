@@ -947,7 +947,8 @@ export const demoApi = {
     };
     db.diaperLogs.unshift(entry);
     const baby = db.parentBabies.find((candidate) => candidate.id === input.babyId);
-    if (baby) {
+    const earlier = input.timeLabel.startsWith('Yesterday');
+    if (baby && !earlier) {
       baby.moistureDetected = false;
       baby.lastChangedAt = input.timeLabel;
       baby.lastChangedAgo = 'Just now';
@@ -963,7 +964,7 @@ export const demoApi = {
       babyId: input.babyId,
       family: 'care',
       title: 'Diaper change logged',
-      body: `A ${input.type.toLowerCase()} diaper change was recorded at ${input.timeLabel}.`,
+      body: `A ${input.type.toLowerCase()} diaper change was recorded ${earlier ? `yesterday at ${input.timeLabel.slice(11)}` : `at ${input.timeLabel}`}.`,
       timeLabel: 'Just now',
       group: 'TODAY',
       unread: true,
@@ -978,10 +979,11 @@ export const demoApi = {
     kind: 'feed' | 'sleep';
     detail?: string;
     amountMl?: number;
+    timeLabel?: string;
     accountId?: string;
   }): Promise<{ entry: FeedLog | SleepLog }> {
     const db = loadDb();
-    const timeLabel = now12();
+    const timeLabel = input.timeLabel?.trim() || now12();
     if (input.kind === 'feed') {
       const ml = input.amountMl || 120;
       const entry: FeedLog = {
@@ -993,7 +995,7 @@ export const demoApi = {
       };
       db.feedLogs.unshift(entry);
       const baby = db.parentBabies.find((candidate) => candidate.id === input.babyId);
-      if (baby) baby.feedsToday += 1;
+      if (baby && !timeLabel.startsWith('Yesterday')) baby.feedsToday += 1;
       commit(db);
       return { entry: clone(entry) };
     }
@@ -1006,7 +1008,7 @@ export const demoApi = {
     };
     db.sleepLogs.unshift(entry);
     const baby = db.parentBabies.find((candidate) => candidate.id === input.babyId);
-    if (baby) {
+    if (baby && !timeLabel.startsWith('Yesterday')) {
       baby.sleepTodayLabel = addDurationLabels(baby.sleepTodayLabel, input.detail || '1h 30m');
     }
     commit(db);
