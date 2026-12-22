@@ -27,6 +27,8 @@ import {
   ParentProfileScreen,
 } from './apps/parent/ParentProfileScreens';
 import LandingPage from './landing/LandingPage';
+import { Capacitor } from '@capacitor/core';
+import { AppStart } from './apps/AppStart';
 import { AuthFrame } from './components/AuthFrame';
 import { AdminConsole } from './apps/admin/AdminConsole';
 import { AdminSignIn } from './apps/admin/AdminSignIn';
@@ -183,12 +185,15 @@ function AppShell() {
   );
 }
 
+// In the installed iOS / Android app, "/" opens the role chooser, not the marketing page.
+const isNativeApp = Capacitor.isNativePlatform();
+
 export default function App() {
   return (
     <AppStateProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={isNativeApp ? <AppStart /> : <LandingPage />} />
           <Route path="*" element={<AppShell />} />
         </Routes>
       </BrowserRouter>

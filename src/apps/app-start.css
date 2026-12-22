@@ -1,0 +1,23 @@
+.start {
+  min-height: 100dvh;
+  display: flex; flex-direction: column; gap: 18px;
+  padding: calc(env(safe-area-inset-top) + 36px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  background: #e5f1a8; color: #101117; font-family: Inter, sans-serif;
+  width: 100%;
+}
+.start__top { display: grid; justify-items: start; gap: 6px; }
+.start__logo { width: 52px; height: 52px; border-radius: 16px; background: #d4e77c; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(16,17,23,.08); }
+.start__logo svg { width: 28px; height: 28px; }
+.start__word { margin: 8px 0 0; font: 800 54px/1 Manrope, sans-serif; letter-spacing: -.05em; }
+.start__tag { margin: 0; font: 500 17px/1.4 Inter, sans-serif; color: #33391c; }
+.start__art { width: 72%; max-width: 300px; align-self: center; margin: 4px 0; border-radius: 24px; }
+.start__actions { margin-top: auto; display: grid; gap: 10px; }
+.start__ask { margin: 0 0 2px; font: 500 12px/1 'Roboto Mono', monospace; text-transform: uppercase; letter-spacing: .06em; color: #4a5220; }
+.start__btn { display: grid; gap: 4px; padding: 16px 20px; border-radius: 20px; background: #fbfaf6; color: #101117; text-decoration: none; border: 1px solid rgba(16,17,23,.12); }
+.start__btn b { font: 700 18px/1.2 Manrope, sans-serif; }
+.start__btn span { font-size: 14px; color: #5b5e66; }
+.start__btn--ink { background: #101117; color: #fff; border-color: #101117; }
+.start__btn--ink span { color: #c9ccd3; }
+.start__btn:active { transform: scale(.99); }
+.start__admin { justify-self: center; margin-top: 6px; font-size: 14px; font-weight: 600; color: #101117; }
+.start__note { margin: 4px 0 0; text-align: center; font: 500 11px/1 'Roboto Mono', monospace; color: #5a6230; }

@@ -46,7 +46,7 @@
 .auth-split__art { border-radius: 24px; width: 64%; }
 
 /* panel stays put; only the form column scrolls */
-.auth-split { height: 100dvh; overflow: hidden; }
+.auth-split { height: calc(100dvh - env(safe-area-inset-top)); overflow: hidden; }
 .auth-split__panel { position: relative; height: 100%; }
 .auth-split__form { height: 100dvh; overflow-y: auto; align-items: flex-start; }
 .auth-split__card { margin: auto 0; padding: 24px 0; }

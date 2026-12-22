@@ -694,7 +694,7 @@
   border-top-left-radius: 32px;
   border-top-right-radius: 32px;
   box-shadow: var(--s-sheet-shadow);
-  padding: 10px 24px 28px;
+  padding: 10px 24px calc(28px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 12px;
