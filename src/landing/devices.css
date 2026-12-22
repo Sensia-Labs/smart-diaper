@@ -1,0 +1,99 @@
+/* Device frames. 1em = --w / 30, so every frame scales from --w. */
+
+/* ---------------- Phone ---------------- */
+.dv-phone {
+  --w: 300px;
+  position: relative;
+  width: var(--w);
+  font-size: calc(var(--w) / 30);
+  margin: 0;
+  padding: 0.38em;                       /* metal edge */
+  border-radius: 4.6em;
+  background: linear-gradient(145deg, #e9eae6 0%, #a9aca6 18%, #d8d9d4 40%, #8e918b 70%, #cfd0cb 100%);
+  box-shadow:
+    0 0.1em 0.15em rgba(255,255,255,.6) inset,
+    0 2.4em 4em -1.6em rgba(16, 17, 23, 0.45),
+    0 0.8em 1.4em -0.8em rgba(16, 17, 23, 0.35);
+}
+.dv-phone__bezel { padding: 0.55em; border-radius: 4.25em; background: #0b0c0f; }
+.dv-phone__screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3.7em;
+  background: #f7f7f9;
+  aspect-ratio: 390 / 892;              /* 844 screenshot + status bar */
+  display: flex;
+  flex-direction: column;
+}
+.dv-phone__screen img { display: block; width: 100%; height: auto; flex: none; }
+
+.dv-status {
+  flex: none;
+  height: 2.75em;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.55em 2.3em 0 2.6em;
+  color: #101117;
+}
+.dv-status__time { font: 600 1.05em/1 -apple-system, 'Inter', sans-serif; letter-spacing: -0.01em; }
+.dv-status__icons { display: inline-flex; align-items: center; gap: 0.38em; }
+.dv-status__icons svg { width: 1.05em; height: 0.72em; fill: #101117; }
+.dv-batt { position: relative; width: 1.6em; height: 0.78em; border: 0.09em solid rgba(16,17,23,.45); border-radius: 0.26em; padding: 0.09em; }
+.dv-batt::after { content: ''; position: absolute; right: -0.22em; top: 0.22em; width: 0.12em; height: 0.3em; border-radius: 0 0.1em 0.1em 0; background: rgba(16,17,23,.45); }
+.dv-batt i { display: block; width: 78%; height: 100%; border-radius: 0.14em; background: #101117; }
+
+.dv-island { position: absolute; top: 0.62em; left: 50%; width: 7.4em; height: 2.15em; margin-left: -3.7em; border-radius: 2em; background: #0b0c0f; }
+.dv-home { position: absolute; bottom: 0.5em; left: 50%; width: 9.6em; height: 0.3em; margin-left: -4.8em; border-radius: 1em; background: #101117; }
+
+/* hardware buttons */
+.dv-btn { position: absolute; width: 0.22em; border-radius: 0.2em; background: linear-gradient(90deg, #8e918b, #cfd0cb); }
+.dv-btn--a { left: -0.18em; top: 6.8em; height: 2em; }
+.dv-btn--b { left: -0.18em; top: 10.2em; height: 3.6em; }
+.dv-btn--c { right: -0.18em; top: 11em; height: 5.2em; }
+
+/* Android variant: graphite frame, tighter corners, punch-hole camera */
+.dv-phone--android {
+  border-radius: 3.4em;
+  padding: 0.3em;
+  background: linear-gradient(150deg, #4a4d52 0%, #23252a 35%, #3b3e44 70%, #1c1e22 100%);
+}
+.dv-phone--android .dv-phone__bezel { border-radius: 3.15em; padding: 0.42em; }
+.dv-phone--android .dv-phone__screen { border-radius: 2.75em; }
+.dv-phone--android .dv-btn { background: linear-gradient(90deg, #2a2c31, #4a4d52); }
+.dv-phone--android .dv-btn--a, .dv-phone--android .dv-btn--b { display: none; }
+.dv-phone--android .dv-btn--c { top: 8.5em; height: 3.4em; }
+.dv-phone--android .dv-status { padding-left: 2em; padding-right: 2em; }
+.dv-phone--android .dv-status__time { font-family: 'Roboto', 'Inter', sans-serif; font-weight: 500; }
+.dv-punch { position: absolute; top: 0.85em; left: 50%; width: 1.15em; height: 1.15em; margin-left: -0.575em; border-radius: 50%; background: #0b0c0f; box-shadow: 0 0 0 0.12em #1d1f24; }
+.dv-phone--android .dv-home { width: 7em; margin-left: -3.5em; height: 0.24em; opacity: .7; }
+
+/* ---------------- Laptop ---------------- */
+.dv-laptop { margin: 0; width: 100%; }
+.dv-laptop__lid {
+  position: relative;
+  width: 88%;
+  margin: 0 auto;
+  padding: 2.2% 2.2% 2.6%;
+  border-radius: 18px 18px 6px 6px;
+  background: #0b0c0f;
+  box-shadow: 0 0 0 1.5px #3a3c42 inset, 0 30px 60px -30px rgba(16,17,23,.5);
+}
+.dv-laptop__cam { position: absolute; top: 0.9%; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #23252a; box-shadow: 0 0 0 1px #33363c; }
+.dv-laptop__screen { overflow: hidden; border-radius: 4px; background: #fff; }
+.dv-laptop__screen img { display: block; width: 100%; height: auto; }
+.dv-window {
+  display: flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 12px;
+  background: #eceef0; border-bottom: 1px solid #dcdee2;
+}
+.dv-window span { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.dv-window span:nth-child(2) { background: #febc2e; }
+.dv-window span:nth-child(3) { background: #28c840; }
+.dv-window em { margin: 0 auto; padding-right: 48px; font: 500 11px/1 'Inter', sans-serif; font-style: normal; color: #5b5e66; }
+.dv-laptop__base {
+  position: relative;
+  height: 0; padding-bottom: 3.2%;
+  border-radius: 0 0 14px 14px / 0 0 22px 22px;
+  background: linear-gradient(180deg, #e4e5e1 0%, #c9cbc6 55%, #9fa29c 100%);
+  box-shadow: 0 18px 30px -18px rgba(16,17,23,.5);
+}
+.dv-laptop__base i { position: absolute; top: 0; left: 50%; width: 14%; height: 45%; margin-left: -7%; border-radius: 0 0 10px 10px; background: #b4b6b1; }

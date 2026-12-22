@@ -28,6 +28,11 @@ import {
   ParentProfileScreen,
 } from './apps/parent/ParentProfileScreens';
 import LandingPage from './landing/LandingPage';
+import { useIsDesktop } from './hooks/useIsDesktop';
+
+// Screens that have a desktop layout (sidebar + wide content). Sign-in, onboarding
+// and single-form screens stay as a centered phone-width card on desktop.
+const WIDE_ROUTES = /^\/(staff\/(babies|dashboard|timeline|alerts|history|devices)|parent\/(home|diaper|updates|journal|profile))$/;
 
 function RequireStaff({ children }: { children: React.ReactNode }) {
   const { staffUser } = useAppState();
@@ -87,8 +92,11 @@ function WorkspaceRoleBar() {
 }
 
 function AppShell() {
+  const location = useLocation();
+  const isDesktop = useIsDesktop();
+  const wide = isDesktop && WIDE_ROUTES.test(location.pathname);
   return (
-    <div className="app-stage">
+    <div className={`app-stage${wide ? ' app-stage--wide' : ''}`}>
       <WorkspaceRoleBar />
       <div className="mobile-viewport">
         <Routes>

@@ -30,7 +30,11 @@ export function SmartDiaperTimelineScreen() {
     const height = 100;
     const padX = 12;
     const padY = 12;
-    const pts = babyPoints.length > 1 ? babyPoints : [{ id: '0', babyId: '', t: '14:32', relativeMoisture: 20 }, { id: '1', babyId: '', t: '14:32', relativeMoisture: 20 }];
+    // With no readings there is nothing to draw; a single reading is drawn as a flat line.
+    if (babyPoints.length === 0) {
+      return { width, height, coords: [], linePath: '', areaPath: '' };
+    }
+    const pts = babyPoints.length === 1 ? [babyPoints[0], babyPoints[0]] : babyPoints;
     const coords = pts.map((p, idx) => {
       const x = padX + (idx / (pts.length - 1)) * (width - padX * 2);
       const y = height - padY - (Math.min(100, Math.max(0, p.relativeMoisture)) / 100) * (height - padY * 2);
@@ -93,9 +97,18 @@ export function SmartDiaperTimelineScreen() {
           >
             <line x1="0" y1="88" x2="360" y2="88" stroke="#e9e9ed" strokeWidth="1" />
             <line x1="0" y1="50" x2="360" y2="50" stroke="#e9e9ed" strokeDasharray="3 4" strokeWidth="1" />
-            <path d={chartGeometry.areaPath} fill="#eff4d9" opacity="0.7" />
-            <path d={chartGeometry.linePath} fill="none" stroke="#111217" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            {chartGeometry.coords.map((pt) => {
+            {chartGeometry.linePath && (
+              <>
+                <path d={chartGeometry.areaPath} fill="#eff4d9" opacity="0.7" />
+                <path d={chartGeometry.linePath} fill="none" stroke="#111217" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </>
+            )}
+            {!chartGeometry.linePath && (
+              <text x="180" y="54" textAnchor="middle" fontSize="13" fill="#6b6c76">
+                No moisture readings yet
+              </text>
+            )}
+            {chartGeometry.coords.map((pt, idx) => {
               if (!pt.marker) return null;
               const fill =
                 pt.marker === 'alert'
@@ -106,7 +119,7 @@ export function SmartDiaperTimelineScreen() {
               const stroke = pt.marker === 'changed' ? '#111217' : '#ffffff';
               return (
                 <circle
-                  key={pt.id}
+                  key={`${pt.id}-${idx}`}
                   cx={pt.x}
                   cy={pt.y}
                   r="5.5"
@@ -119,8 +132,8 @@ export function SmartDiaperTimelineScreen() {
           </svg>
 
           <div className="timeline-axis">
-            <span>Yesterday 14:32</span>
-            <span>Today 14:32</span>
+            <span>{babyPoints[0]?.t ?? '—'}</span>
+            <span>{babyPoints[babyPoints.length - 1]?.t ?? '—'}</span>
           </div>
 
           <div className="timeline-legend">
