@@ -7,6 +7,7 @@
 // Demo credentials (printed at the end):
 //   Staff  → email  claire.vance@hospital.org  (or phone +1 555 010 1000)
 //            password  Staff@123
+//   Admin  → email  admin@cini.health      password  Admin@123
 //   Parent → email  parent@cini.health
 //            password  Parent@123
 //
@@ -34,6 +35,14 @@ const STAFF_PHONE = '+1 555 010 1000';
 const STAFF_PASSWORD = 'Staff@123';
 const PARENT_EMAIL = 'parent@cini.health';
 const PARENT_PASSWORD = 'Parent@123';
+
+// ---- Admin ------------------------------------------------------------------
+const admin = hashPassword('Admin@123');
+await pool.query(
+  `INSERT INTO admin_users (id, name, email, password_hash, password_salt)
+   VALUES ($1,$2,$3,$4,$5) ON CONFLICT (email) DO NOTHING`,
+  ['admin-demo', 'Hospital Admin', 'admin@cini.health', admin.hash, admin.salt],
+);
 
 // ---- Staff + one authorized baby -----------------------------------------
 const staff = hashPassword(STAFF_PASSWORD);
@@ -76,6 +85,9 @@ await pool.query(
 
 console.log('\n==========================================================');
 console.log(' Demo accounts created (safe to re-run)');
+console.log('----------------------------------------------------------');
+console.log(' Admin   email:   admin@cini.health');
+console.log('         password:Admin@123');
 console.log('----------------------------------------------------------');
 console.log(` Staff   email:   ${STAFF_EMAIL}`);
 console.log(`         phone:   ${STAFF_PHONE}`);

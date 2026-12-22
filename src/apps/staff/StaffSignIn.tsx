@@ -127,6 +127,9 @@ export function StaffSignIn() {
         <p style={{ margin: '10px 0 8px', fontSize: 13, lineHeight: '20px', color: '#6b6c76' }}>
           Need access? Contact your NICU administrator.
         </p>
+        <p style={{ margin: '0 0 10px', fontSize: 13, color: '#6b6c76' }}>
+          Hospital admin? <a href="/admin/sign-in" style={{ color: '#101117', fontWeight: 600 }}>Admin sign in</a>
+        </p>
         <div style={{ display: 'flex', gap: 16 }}>
           <button
             type="button"

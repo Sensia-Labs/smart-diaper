@@ -1,5 +1,6 @@
 /* Staff app (NICU workspace) design tokens — separate from Parent app tokens */
-.staff-theme {
+.staff-theme,
+.parent-theme {
   --s-bg: #f8f8fa;
   --s-surface: #ffffff;
   --s-ink: #111217;

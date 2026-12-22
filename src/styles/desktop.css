@@ -27,7 +27,7 @@
   flex: 1;
   display: grid;
   grid-template-columns: 288px minmax(0, 1fr);
-  min-height: calc(100dvh - 47px); /* below the role switcher */
+  min-height: 100dvh; 
   background: #f6f7f4;
 }
 .desk--parent { background: var(--p-bg, #f7f7f5); }
@@ -35,7 +35,7 @@
 .desk-side {
   position: sticky;
   top: 0;
-  height: calc(100dvh - 47px);
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -110,4 +110,17 @@
 /* Wider screens: put the paired cards side by side where the markup allows */
 @media (min-width: 1400px) {
   .desk .desk-main__content { max-width: 1120px; }
+}
+
+/* Sidebar stays fixed; only the main column scrolls */
+@media (min-width: 1100px) {
+  .desk { height: 100dvh; min-height: 0; overflow: hidden; }
+  .desk-side { position: relative; height: 100%; }
+  .desk-main { height: 100dvh; overflow-y: auto; }
+}
+
+/* Notch / status bar on iOS and Android (0 in a normal browser) */
+.app-stage { padding-top: env(safe-area-inset-top); }
+@media (min-width: 1100px) {
+  .desk, .desk-side, .desk-main { height: calc(100dvh - env(safe-area-inset-top)); }
 }

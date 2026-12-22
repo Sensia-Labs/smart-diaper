@@ -151,6 +151,7 @@ npm run seed-demo
 | Staff  | `claire.vance@hospital.org`      | `Staff@123` |
 | Staff  | `+1 555 010 1000` (phone login)  | `Staff@123` |
 | Parent | `parent@cini.health`             | `Parent@123` |
+| Admin  | `admin@cini.health` (sign in at `/admin/sign-in`) | `Admin@123` |
 
 `seed-demo` also creates one authorized NICU baby (with devices) and one parent
 baby so the dashboards show content.

@@ -16,6 +16,9 @@ import type {
   ParentNotification,
   SleepLog,
   StaffUser,
+  AdminOverview,
+  AdminUser,
+  NewStaffInput,
 } from '../types/cini';
 import { demoApi } from './demo';
 
@@ -63,6 +66,20 @@ export interface ParentBootstrapData {
 }
 
 const liveApi = {
+  // Admin
+  signInAdmin: (email: string, password: string) =>
+    request<{ admin: AdminUser }>('/auth/admin/sign-in', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  fetchAdminOverview: (adminId: string) =>
+    request<AdminOverview>(`/admin/overview?adminId=${encodeURIComponent(adminId)}`),
+  adminCreateStaff: (adminId: string, input: NewStaffInput) =>
+    request<{ ok: boolean }>('/admin/staff', { method: 'POST', body: JSON.stringify({ adminId, ...input }) }),
+  adminSetStaffBabies: (adminId: string, staffId: string, babyIds: string[]) =>
+    request<{ ok: boolean }>(`/admin/staff/${encodeURIComponent(staffId)}/babies`, { method: 'PUT', body: JSON.stringify({ adminId, babyIds }) }),
+  adminDeleteStaff: (adminId: string, staffId: string) =>
+    request<{ ok: boolean }>(`/admin/staff/${encodeURIComponent(staffId)}?adminId=${encodeURIComponent(adminId)}`, { method: 'DELETE' }),
+  adminCreateBaby: (adminId: string, input: { id: string; weeks: number; days: number }) =>
+    request<{ ok: boolean }>('/admin/babies', { method: 'POST', body: JSON.stringify({ adminId, ...input }) }),
+
   // Auth
   signInStaff: (identifier: string, password: string) =>
     request<{ user: StaffUser }>('/auth/staff/sign-in', {

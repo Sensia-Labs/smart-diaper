@@ -1,6 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { isDemoMode } from './api/client';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppStateProvider, useAppState } from './state/AppStateContext';
 import { StaffSignIn } from './apps/staff/StaffSignIn';
 import { AuthorizedBabiesScreen } from './apps/staff/AuthorizedBabiesScreen';
@@ -28,11 +27,16 @@ import {
   ParentProfileScreen,
 } from './apps/parent/ParentProfileScreens';
 import LandingPage from './landing/LandingPage';
+import { Capacitor } from '@capacitor/core';
+import { AppStart } from './apps/AppStart';
+import { AuthFrame } from './components/AuthFrame';
+import { AdminConsole } from './apps/admin/AdminConsole';
+import { AdminSignIn } from './apps/admin/AdminSignIn';
 import { useIsDesktop } from './hooks/useIsDesktop';
 
 // Screens that have a desktop layout (sidebar + wide content). Sign-in, onboarding
 // and single-form screens stay as a centered phone-width card on desktop.
-const WIDE_ROUTES = /^\/(staff\/(babies|dashboard|timeline|alerts|history|devices)|parent\/(home|diaper|updates|journal|profile))$/;
+const WIDE_ROUTES = /^\/(staff\/(sign-in|babies|dashboard|timeline|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile)|admin|admin\/sign-in)$/;
 
 function RequireStaff({ children }: { children: React.ReactNode }) {
   const { staffUser } = useAppState();
@@ -50,58 +54,18 @@ function RequireParent({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function WorkspaceRoleBar() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const isParent = location.pathname.startsWith('/parent');
-
-  // Auth / onboarding / splash screens feel like standalone apps — no shared switcher.
-  const hiddenRoutes = [
-    '/staff/sign-in',
-    '/parent/splash',
-    '/parent/onboarding-1',
-    '/parent/onboarding-2',
-    '/parent/sign-in',
-    '/parent/create-account',
-  ];
-  if (hiddenRoutes.includes(location.pathname)) {
-    return null;
-  }
-
-  return (
-    <div className="workspace-switcher" role="region" aria-label="App role switcher">
-      <span>{isDemoMode ? 'CINI V1.1 · DEMO' : 'CINI V1.1'}</span>
-      <div className="workspace-switcher__pills">
-        <button
-          type="button"
-          className={`workspace-switcher__btn ${!isParent ? 'workspace-switcher__btn--active' : ''}`}
-          onClick={() => navigate('/staff/babies')}
-        >
-          Staff (NICU)
-        </button>
-        <button
-          type="button"
-          className={`workspace-switcher__btn ${isParent ? 'workspace-switcher__btn--active' : ''}`}
-          onClick={() => navigate('/parent/home')}
-        >
-          Parent
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function AppShell() {
   const location = useLocation();
   const isDesktop = useIsDesktop();
   const wide = isDesktop && WIDE_ROUTES.test(location.pathname);
   return (
     <div className={`app-stage${wide ? ' app-stage--wide' : ''}`}>
-      <WorkspaceRoleBar />
       <div className="mobile-viewport">
         <Routes>
           {/* Staff App (00-05 + History) */}
-          <Route path="/staff/sign-in" element={<StaffSignIn />} />
+          <Route path="/admin/sign-in" element={<AuthFrame role="admin"><AdminSignIn /></AuthFrame>} />
+          <Route path="/admin" element={<AdminConsole />} />
+          <Route path="/staff/sign-in" element={<AuthFrame role="staff"><StaffSignIn /></AuthFrame>} />
           <Route
             path="/staff/babies"
             element={
@@ -155,8 +119,8 @@ function AppShell() {
           <Route path="/parent/splash" element={<ParentSplashScreen />} />
           <Route path="/parent/onboarding-1" element={<ParentOnboardingOneScreen />} />
           <Route path="/parent/onboarding-2" element={<ParentOnboardingTwoScreen />} />
-          <Route path="/parent/sign-in" element={<ParentSignInScreen />} />
-          <Route path="/parent/create-account" element={<ParentCreateAccountScreen />} />
+          <Route path="/parent/sign-in" element={<AuthFrame role="parent"><ParentSignInScreen /></AuthFrame>} />
+          <Route path="/parent/create-account" element={<AuthFrame role="parent"><ParentCreateAccountScreen /></AuthFrame>} />
           <Route
             path="/parent/home"
             element={
@@ -221,12 +185,15 @@ function AppShell() {
   );
 }
 
+// In the installed iOS / Android app, "/" opens the role chooser, not the marketing page.
+const isNativeApp = Capacitor.isNativePlatform();
+
 export default function App() {
   return (
     <AppStateProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={isNativeApp ? <AppStart /> : <LandingPage />} />
           <Route path="*" element={<AppShell />} />
         </Routes>
       </BrowserRouter>
