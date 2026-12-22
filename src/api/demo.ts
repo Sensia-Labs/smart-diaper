@@ -23,6 +23,9 @@ import type {
   ParentNotification,
   SleepLog,
   StaffUser,
+  AdminOverview,
+  AdminUser,
+  NewStaffInput,
 } from '../types/cini';
 
 export const DEMO_ACCOUNTS = {
@@ -32,6 +35,11 @@ export const DEMO_ACCOUNTS = {
     password: 'Staff@123',
     name: 'Dr. Claire Vance',
     role: 'NICU Charge Nurse',
+  },
+  admin: {
+    email: 'admin@cini.health',
+    password: 'Admin@123',
+    name: 'Hospital Admin',
   },
   parent: {
     email: 'parent@cini.health',
@@ -54,8 +62,13 @@ interface DemoParentBaby extends ParentBaby {
   accountId: string;
 }
 
+interface DemoAdmin extends AdminUser {
+  password: string;
+}
+
 interface DemoDatabase {
   version: number;
+  admins?: DemoAdmin[];
   staff: DemoStaff[];
   babies: Baby[];
   diapers: DiaperDevice[];
@@ -516,6 +529,17 @@ function createDatabase(): DemoDatabase {
   };
 }
 
+function defaultAdmins(): DemoAdmin[] {
+  return [{ id: 'admin-demo', name: DEMO_ACCOUNTS.admin.name, email: DEMO_ACCOUNTS.admin.email, password: DEMO_ACCOUNTS.admin.password }];
+}
+
+function adminDb(adminId: string): DemoDatabase {
+  const db = loadDb();
+  if (!db.admins) db.admins = defaultAdmins();
+  if (!db.admins.some((a) => a.id === adminId)) throw new Error('Admin session expired. Sign in again.');
+  return db;
+}
+
 function loadDb(): DemoDatabase {
   if (cachedDb) return cachedDb;
   try {
@@ -582,6 +606,88 @@ export function resetDemoData(): void {
 }
 
 export const demoApi = {
+  // ---- Admin ---------------------------------------------------------------
+  async signInAdmin(email: string, password: string): Promise<{ admin: AdminUser }> {
+    const db = loadDb();
+    if (!db.admins) { db.admins = defaultAdmins(); commit(db); }
+    const value = String(email ?? '').trim().toLowerCase();
+    const admin = db.admins.find((a) => a.email.toLowerCase() === value);
+    if (!admin || admin.password !== password) throw new Error('Invalid email or password.');
+    return { admin: { id: admin.id, name: admin.name, email: admin.email } };
+  },
+
+  async fetchAdminOverview(adminId: string): Promise<AdminOverview> {
+    const db = adminDb(adminId);
+    return clone({
+      staff: db.staff.map(({ password: _p, ...rest }) => rest),
+      babies: db.babies.map((b) => {
+        const diaper = db.diapers.find((d) => d.babyId === b.id) ?? null;
+        return {
+          id: b.id,
+          gestationalAge: b.gestationalAge,
+          authorizedStaffIds: b.authorizedStaffIds,
+          diaperId: diaper?.id ?? null,
+          diaperConnected: diaper ? diaper.connected : null,
+          activeAlerts: db.alerts.filter((a) => a.babyId === b.id && a.status === 'active').length,
+        };
+      }),
+      parents: db.parentAccounts.map((p) => ({
+        id: p.id,
+        name: p.name,
+        email: p.email,
+        babyCount: db.parentBabies.filter((b) => b.accountId === p.id).length,
+      })),
+    });
+  },
+
+  async adminCreateStaff(adminId: string, input: NewStaffInput): Promise<{ ok: boolean }> {
+    const db = adminDb(adminId);
+    const email = input.email.trim().toLowerCase();
+    if (!input.name.trim()) throw new Error('Enter the staff member’s name.');
+    if (!email.includes('@')) throw new Error('Enter a valid email address.');
+    if (input.password.length < 8) throw new Error('Password must be at least 8 characters.');
+    if (db.staff.some((m) => m.email.toLowerCase() === email)) throw new Error('A staff account with that email already exists.');
+    db.staff.push({ id: uid('staff'), name: input.name.trim(), email, phone: input.phone.trim(), role: input.role.trim() || 'NICU Nurse', password: input.password, babyIds: [] });
+    commit(db);
+    return { ok: true };
+  },
+
+  async adminSetStaffBabies(adminId: string, staffId: string, babyIds: string[]): Promise<{ ok: boolean }> {
+    const db = adminDb(adminId);
+    const member = db.staff.find((m) => m.id === staffId);
+    if (!member) throw new Error('Staff member not found.');
+    const valid = babyIds.filter((id) => db.babies.some((b) => b.id === id));
+    member.babyIds = valid;
+    for (const baby of db.babies) {
+      const has = baby.authorizedStaffIds.includes(staffId);
+      const want = valid.includes(baby.id);
+      if (want && !has) baby.authorizedStaffIds.push(staffId);
+      if (!want && has) baby.authorizedStaffIds = baby.authorizedStaffIds.filter((id) => id !== staffId);
+    }
+    commit(db);
+    return { ok: true };
+  },
+
+  async adminDeleteStaff(adminId: string, staffId: string): Promise<{ ok: boolean }> {
+    const db = adminDb(adminId);
+    if (!db.staff.some((m) => m.id === staffId)) throw new Error('Staff member not found.');
+    db.staff = db.staff.filter((m) => m.id !== staffId);
+    for (const baby of db.babies) baby.authorizedStaffIds = baby.authorizedStaffIds.filter((id) => id !== staffId);
+    commit(db);
+    return { ok: true };
+  },
+
+  async adminCreateBaby(adminId: string, input: { id: string; weeks: number; days: number }): Promise<{ ok: boolean }> {
+    const db = adminDb(adminId);
+    const id = input.id.trim().toUpperCase();
+    if (!id) throw new Error('Enter a baby ID, for example NICU-B12-450.');
+    if (db.babies.some((b) => b.id === id)) throw new Error('A baby with that ID already exists.');
+    if (!(input.weeks >= 20 && input.weeks <= 45) || !(input.days >= 0 && input.days <= 6)) throw new Error('Gestational age must be 20–45 weeks and 0–6 days.');
+    db.babies.push({ id, gestationalAge: { weeks: input.weeks, days: input.days }, authorizedStaffIds: [] });
+    commit(db);
+    return { ok: true };
+  },
+
   // ---- Auth ----------------------------------------------------------------
   async signInStaff(identifier: string, password: string): Promise<{ user: StaffUser }> {
     const db = loadDb();

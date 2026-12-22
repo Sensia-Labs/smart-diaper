@@ -137,3 +137,44 @@ export interface ParentNotification {
   icon: 'diaper' | 'book' | 'bluetooth';
 }
 
+
+// ---- Admin ------------------------------------------------------------------
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface AdminStaffRow extends StaffUser {
+  babyIds: string[];
+}
+
+export interface AdminBabyRow {
+  id: string;
+  gestationalAge: { weeks: number; days: number };
+  authorizedStaffIds: string[];
+  diaperId: string | null;
+  diaperConnected: boolean | null;
+  activeAlerts: number;
+}
+
+export interface AdminParentRow {
+  id: string;
+  name: string;
+  email: string;
+  babyCount: number;
+}
+
+export interface AdminOverview {
+  staff: AdminStaffRow[];
+  babies: AdminBabyRow[];
+  parents: AdminParentRow[];
+}
+
+export interface NewStaffInput {
+  name: string;
+  email: string;
+  phone: string;
+  role: string;
+  password: string;
+}

@@ -28,11 +28,13 @@ import {
 } from './apps/parent/ParentProfileScreens';
 import LandingPage from './landing/LandingPage';
 import { AuthFrame } from './components/AuthFrame';
+import { AdminConsole } from './apps/admin/AdminConsole';
+import { AdminSignIn } from './apps/admin/AdminSignIn';
 import { useIsDesktop } from './hooks/useIsDesktop';
 
 // Screens that have a desktop layout (sidebar + wide content). Sign-in, onboarding
 // and single-form screens stay as a centered phone-width card on desktop.
-const WIDE_ROUTES = /^\/(staff\/(sign-in|babies|dashboard|timeline|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile))$/;
+const WIDE_ROUTES = /^\/(staff\/(sign-in|babies|dashboard|timeline|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile)|admin|admin\/sign-in)$/;
 
 function RequireStaff({ children }: { children: React.ReactNode }) {
   const { staffUser } = useAppState();
@@ -59,6 +61,8 @@ function AppShell() {
       <div className="mobile-viewport">
         <Routes>
           {/* Staff App (00-05 + History) */}
+          <Route path="/admin/sign-in" element={<AuthFrame role="admin"><AdminSignIn /></AuthFrame>} />
+          <Route path="/admin" element={<AdminConsole />} />
           <Route path="/staff/sign-in" element={<AuthFrame role="staff"><StaffSignIn /></AuthFrame>} />
           <Route
             path="/staff/babies"

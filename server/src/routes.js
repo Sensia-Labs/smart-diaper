@@ -27,6 +27,33 @@ export function createApiRouter(store) {
     res.json({ user });
   }));
 
+  router.post('/auth/admin/sign-in', wrap(async (req, res) => {
+    const { email, password } = req.body ?? {};
+    const admin = await store.signInAdmin(email, password);
+    if (!admin) return res.status(401).json({ error: 'Invalid email or password.' });
+    res.json({ admin });
+  }));
+
+  // ---- Admin ------------------------------------------------------------------
+  router.get('/admin/overview', wrap(async (req, res) => {
+    res.json(await store.adminOverview(req.query.adminId));
+  }));
+  router.post('/admin/staff', wrap(async (req, res) => {
+    const { adminId, ...input } = req.body ?? {};
+    res.status(201).json(await store.adminCreateStaff(adminId, input));
+  }));
+  router.put('/admin/staff/:id/babies', wrap(async (req, res) => {
+    const { adminId, babyIds } = req.body ?? {};
+    res.json(await store.adminSetStaffBabies(adminId, req.params.id, babyIds));
+  }));
+  router.delete('/admin/staff/:id', wrap(async (req, res) => {
+    res.json(await store.adminDeleteStaff(req.query.adminId, req.params.id));
+  }));
+  router.post('/admin/babies', wrap(async (req, res) => {
+    const { adminId, ...input } = req.body ?? {};
+    res.status(201).json(await store.adminCreateBaby(adminId, input));
+  }));
+
   router.post('/auth/parent/sign-up', wrap(async (req, res) => {
     const { name, email, password } = req.body ?? {};
     if (!name || !email || !password) {

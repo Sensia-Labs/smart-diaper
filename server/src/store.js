@@ -201,6 +201,111 @@ export function createStore(pool) {
     return toParentAccount(u);
   }
 
+  // ---- Admin ----------------------------------------------------------------
+  async function signInAdmin(email, password) {
+    if (!email || !password) return null;
+    const { rows } = await pool.query('SELECT * FROM admin_users WHERE lower(email) = lower($1)', [String(email).trim()]);
+    const a = rows[0];
+    if (!a || !verifyPassword(password, a.password_salt, a.password_hash)) return null;
+    return { id: a.id, name: a.name, email: a.email };
+  }
+
+  async function assertAdmin(adminId) {
+    const { rowCount } = await pool.query('SELECT 1 FROM admin_users WHERE id=$1', [adminId ?? '']);
+    if (!rowCount) throw new HttpError(401, 'Admin session expired. Sign in again.');
+  }
+
+  async function adminOverview(adminId) {
+    await assertAdmin(adminId);
+    const [staff, babies, parents] = await Promise.all([
+      pool.query(`SELECT s.*, COALESCE((SELECT array_agg(baby_id ORDER BY baby_id) FROM baby_staff WHERE staff_id = s.id), '{}') AS baby_ids
+                  FROM staff_users s ORDER BY s.name`),
+      pool.query(`SELECT b.id, b.gestational_weeks, b.gestational_days,
+                         COALESCE((SELECT array_agg(staff_id ORDER BY staff_id) FROM baby_staff WHERE baby_id = b.id), '{}') AS staff_ids,
+                         d.id AS diaper_id, d.connected AS diaper_connected,
+                         (SELECT count(*) FROM alerts a WHERE a.baby_id = b.id AND a.status = 'active')::int AS active_alerts
+                  FROM babies b LEFT JOIN diaper_devices d ON d.baby_id = b.id ORDER BY b.id`),
+      pool.query(`SELECT p.id, p.name, p.email, (SELECT count(*) FROM parent_babies pb WHERE pb.account_id = p.id)::int AS baby_count
+                  FROM parent_accounts p ORDER BY p.name`),
+    ]);
+    return {
+      staff: staff.rows.map((r) => ({ ...toStaffUser(r), babyIds: r.baby_ids })),
+      babies: babies.rows.map((r) => ({
+        id: r.id,
+        gestationalAge: { weeks: r.gestational_weeks, days: r.gestational_days },
+        authorizedStaffIds: r.staff_ids,
+        diaperId: r.diaper_id ?? null,
+        diaperConnected: r.diaper_id ? r.diaper_connected : null,
+        activeAlerts: r.active_alerts,
+      })),
+      parents: parents.rows.map((r) => ({ id: r.id, name: r.name, email: r.email, babyCount: r.baby_count })),
+    };
+  }
+
+  async function adminCreateStaff(adminId, { name, email, phone, role, password }) {
+    await assertAdmin(adminId);
+    const safeEmail = String(email ?? '').trim().toLowerCase();
+    if (!String(name ?? '').trim()) throw new HttpError(400, 'Enter the staff member’s name.');
+    if (!safeEmail.includes('@')) throw new HttpError(400, 'Enter a valid email address.');
+    if (String(password ?? '').length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');
+    const { salt, hash } = hashPassword(password);
+    try {
+      await pool.query(
+        'INSERT INTO staff_users (id, name, email, phone, role, password_hash, password_salt) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+        [makeId('staff'), String(name).trim(), safeEmail, String(phone ?? '').trim(), String(role ?? '').trim() || 'NICU Nurse', hash, salt],
+      );
+    } catch (e) {
+      if (e.code === '23505') throw new HttpError(409, 'A staff account with that email already exists.');
+      throw e;
+    }
+    return { ok: true };
+  }
+
+  async function adminSetStaffBabies(adminId, staffId, babyIds) {
+    await assertAdmin(adminId);
+    const ids = Array.isArray(babyIds) ? babyIds.map(String) : [];
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rowCount } = await client.query('SELECT 1 FROM staff_users WHERE id=$1', [staffId]);
+      if (!rowCount) throw new HttpError(404, 'Staff member not found.');
+      await client.query('DELETE FROM baby_staff WHERE staff_id=$1', [staffId]);
+      for (const babyId of ids) {
+        await client.query('INSERT INTO baby_staff (baby_id, staff_id) SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM babies WHERE id=$1)', [babyId, staffId]);
+      }
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+    return { ok: true };
+  }
+
+  async function adminDeleteStaff(adminId, staffId) {
+    await assertAdmin(adminId);
+    const { rowCount } = await pool.query('DELETE FROM staff_users WHERE id=$1', [staffId]);
+    if (!rowCount) throw new HttpError(404, 'Staff member not found.');
+    return { ok: true };
+  }
+
+  async function adminCreateBaby(adminId, { id, weeks, days }) {
+    await assertAdmin(adminId);
+    const babyId = String(id ?? '').trim().toUpperCase();
+    const w = Number(weeks);
+    const d = Number(days);
+    if (!babyId) throw new HttpError(400, 'Enter a baby ID, for example NICU-B12-450.');
+    if (!(w >= 20 && w <= 45) || !(d >= 0 && d <= 6)) throw new HttpError(400, 'Gestational age must be 20–45 weeks and 0–6 days.');
+    try {
+      await pool.query('INSERT INTO babies (id, gestational_weeks, gestational_days) VALUES ($1,$2,$3)', [babyId, w, d]);
+    } catch (e) {
+      if (e.code === '23505') throw new HttpError(409, 'A baby with that ID already exists.');
+      throw e;
+    }
+    return { ok: true };
+  }
+
   // ---- Scoped bootstraps ----------------------------------------------------
   async function staffBootstrap(staffId) {
     const staffRows = await pool.query('SELECT * FROM staff_users WHERE id=$1', [staffId]);
@@ -471,6 +576,12 @@ export function createStore(pool) {
   }
 
   return {
+    signInAdmin,
+    adminOverview,
+    adminCreateStaff,
+    adminSetStaffBabies,
+    adminDeleteStaff,
+    adminCreateBaby,
     signInStaff,
     signUpParent,
     signInParent,

@@ -12,6 +12,16 @@ BEGIN;
 -- ---------------------------------------------------------------------------
 -- Staff & authorization scoping
 -- ---------------------------------------------------------------------------
+-- Hospital administrators: manage staff accounts and baby assignments
+CREATE TABLE IF NOT EXISTS admin_users (
+  id            TEXT PRIMARY KEY,
+  name          TEXT NOT NULL,
+  email         TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS staff_users (
   id            TEXT PRIMARY KEY,
   name          TEXT NOT NULL,
