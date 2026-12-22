@@ -24,6 +24,17 @@ function formatTime12(): string {
   return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
+function addDurationLabels(current: string, extra: string): string {
+  const toMinutes = (label: string): number => {
+    const hours = /(\d+)\s*h/i.exec(label);
+    const minutes = /(\d+)\s*m/i.exec(label);
+    return (hours ? Number(hours[1]) * 60 : 0) + (minutes ? Number(minutes[1]) : 0);
+  };
+  const total = toMinutes(current) + toMinutes(extra);
+  if (!total) return current || extra;
+  return `${Math.floor(total / 60)}h ${total % 60}m`;
+}
+
 interface AppStateContextValue {
   // Staff
   staffUser: StaffUser | null;
@@ -342,6 +353,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       loggedBy: 'Logged by you',
     };
     setDiaperLogs((prev) => [entry, ...prev]);
+    setParentNotifications((prev) => [
+      {
+        id: `pn-${Date.now()}`,
+        babyId,
+        family: 'care',
+        title: 'Diaper change logged',
+        body: `A ${type.toLowerCase()} diaper change was recorded at ${displayTime}.`,
+        timeLabel: 'Just now',
+        group: 'TODAY',
+        unread: true,
+        icon: 'book',
+      },
+      ...prev.map((n) =>
+        n.babyId === babyId && n.title === 'Moisture detected' ? { ...n, unread: false } : n,
+      ),
+    ]);
     setParentBabies((prev) =>
       prev.map((b) =>
         b.id === babyId
@@ -366,6 +393,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         { id: `sl-${Date.now()}`, babyId, title: 'Woke up from a nap', timeLabel: now, durationLabel: detail || '1h 30m' },
         ...prev,
       ]);
+      setParentBabies((prev) =>
+        prev.map((b) =>
+          b.id === babyId
+            ? { ...b, sleepTodayLabel: addDurationLabels(b.sleepTodayLabel, detail || '1h 30m') }
+            : b,
+        ),
+      );
     }
     api.logFeedOrSleep({ babyId, kind, detail, amountMl }).catch(() => {});
   };

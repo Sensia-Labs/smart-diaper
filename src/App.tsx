@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { isDemoMode } from './api/client';
 import { AppStateProvider, useAppState } from './state/AppStateContext';
 import { StaffSignIn } from './apps/staff/StaffSignIn';
 import { AuthorizedBabiesScreen } from './apps/staff/AuthorizedBabiesScreen';
@@ -64,7 +65,7 @@ function WorkspaceRoleBar() {
 
   return (
     <div className="workspace-switcher" role="region" aria-label="App role switcher">
-      <span>CINI V1.1</span>
+      <span>{isDemoMode ? 'CINI V1.1 · DEMO' : 'CINI V1.1'}</span>
       <div className="workspace-switcher__pills">
         <button
           type="button"

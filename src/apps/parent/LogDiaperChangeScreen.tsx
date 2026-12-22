@@ -9,6 +9,20 @@ export function LogDiaperChangeScreen() {
   const { parentBabies, selectedParentBabyId, logDiaperChange } = useAppState();
   const baby =
     parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
+  const [timeIdx, setTimeIdx] = useState(0);
+  const [diaperType, setDiaperType] = useState<'Wet' | 'Dirty' | 'Both'>('Wet');
+  const [skinChecked, setSkinChecked] = useState(false);
+  const [notes, setNotes] = useState('');
+  const timeOptions = useMemo(() => {
+    const fmt = (d: Date) =>
+      d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const now = new Date();
+    return [
+      `Today, ${fmt(now)}`,
+      `Today, ${fmt(new Date(now.getTime() - 15 * 60000))}`,
+      `Today, ${fmt(new Date(now.getTime() - 45 * 60000))}`,
+    ];
+  }, []);
 
   if (!baby) {
     return (
@@ -39,22 +53,6 @@ export function LogDiaperChangeScreen() {
       </div>
     );
   }
-
-  const [timeIdx, setTimeIdx] = useState(0);
-  const [diaperType, setDiaperType] = useState<'Wet' | 'Dirty' | 'Both'>('Wet');
-  const [skinChecked, setSkinChecked] = useState(false);
-  const [notes, setNotes] = useState('');
-
-  const timeOptions = useMemo(() => {
-    const fmt = (d: Date) =>
-      d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    const now = new Date();
-    return [
-      `Today, ${fmt(now)}`,
-      `Today, ${fmt(new Date(now.getTime() - 15 * 60000))}`,
-      `Today, ${fmt(new Date(now.getTime() - 45 * 60000))}`,
-    ];
-  }, []);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -217,4 +215,3 @@ export function LogDiaperChangeScreen() {
     </div>
   );
 }
-

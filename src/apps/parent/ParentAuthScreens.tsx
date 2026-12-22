@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { DEMO_ACCOUNTS } from '../../api/demo';
+import { DemoAccess } from '../../components/DemoAccess';
 import { PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import './parent.css';
@@ -193,6 +195,18 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
     }
   };
 
+  const handleDemoSignIn = async () => {
+    setError(null);
+    setSubmitting(true);
+    const ok = await signInParent(DEMO_ACCOUNTS.parent.email, DEMO_ACCOUNTS.parent.password);
+    setSubmitting(false);
+    if (ok) {
+      navigate('/parent/home');
+    } else {
+      setError('Could not open the demo family. Reset the sample data and try again.');
+    }
+  };
+
   return (
     <div className="parent-theme parent-auth">
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
@@ -220,6 +234,10 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
       </div>
 
       <AuthToggle mode={mode} onChange={switchMode} />
+
+      {mode === 'signin' && (
+        <DemoAccess role="parent" onUseDemo={handleDemoSignIn} busy={submitting} />
+      )}
 
       {mode === 'signin' ? (
         <form onSubmit={handleSignIn} style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>

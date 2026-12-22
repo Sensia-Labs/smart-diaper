@@ -17,8 +17,14 @@ import type {
   SleepLog,
   StaffUser,
 } from '../types/cini';
+import { demoApi } from './demo';
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api';
+
+// `demo` is the default so the whole app works as a static site with no
+// backend. Set VITE_DATA_MODE=api (and VITE_API_URL) to use the Express API.
+export const DATA_MODE = ((import.meta.env.VITE_DATA_MODE as string | undefined) ?? 'demo').toLowerCase();
+export const isDemoMode = DATA_MODE !== 'api';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -56,7 +62,7 @@ export interface ParentBootstrapData {
   notifications: ParentNotification[];
 }
 
-export const api = {
+const liveApi = {
   // Auth
   signInStaff: (identifier: string, password: string) =>
     request<{ user: StaffUser }>('/auth/staff/sign-in', {
@@ -145,3 +151,5 @@ export const api = {
       body: JSON.stringify({ accountId, ...updates }),
     }),
 };
+
+export const api = isDemoMode ? demoApi : liveApi;

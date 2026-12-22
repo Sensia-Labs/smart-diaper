@@ -161,7 +161,9 @@ export function ParentProfileScreen() {
             className="parent-list-row"
             style={{ padding: '16px' }}
             onClick={() =>
-              setInfoSheet('Your family data stays encrypted and private to invited caregivers.')
+              setInfoSheet(
+                'In this browser demo, your sample family data is stored only in this browser and is never sent to a server. A production deployment would add encrypted server-side storage.',
+              )
             }
           >
             <img src="/assets/parent/shield-settings.svg" alt="" width={20} height={20} />
@@ -174,7 +176,9 @@ export function ParentProfileScreen() {
             className="parent-list-row"
             style={{ padding: '16px' }}
             onClick={() =>
-              setInfoSheet('Sensor updates support everyday care routines. Contact Cini support anytime.')
+              setInfoSheet(
+                'Sensor updates support everyday care routines and are not a diagnosis. In this demo, use “Reset sample data” on the sign-in page to start over.',
+              )
             }
           >
             <img src="/assets/parent/help.svg" alt="" width={20} height={20} />

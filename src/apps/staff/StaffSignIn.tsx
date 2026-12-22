@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { DEMO_ACCOUNTS } from '../../api/demo';
+import { DemoAccess } from '../../components/DemoAccess';
 import { PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import './staff.css';
@@ -27,6 +29,18 @@ export function StaffSignIn() {
     }
   };
 
+  const handleDemoSignIn = async () => {
+    setError(null);
+    setSubmitting(true);
+    const ok = await signInStaff(DEMO_ACCOUNTS.staff.identifier, DEMO_ACCOUNTS.staff.password);
+    setSubmitting(false);
+    if (ok) {
+      navigate('/staff/babies');
+    } else {
+      setError('Could not open the demo workspace. Reset the sample data and try again.');
+    }
+  };
+
   return (
     <div className="staff-theme staff-signin">
       <div className="staff-signin__hero">
@@ -37,6 +51,8 @@ export function StaffSignIn() {
           Use your hospital account to access your assigned babies and connected devices.
         </p>
       </div>
+
+      <DemoAccess role="staff" onUseDemo={handleDemoSignIn} busy={submitting} />
 
       <form className="staff-form" onSubmit={handleSubmit}>
         <label className="staff-field-label" htmlFor="staff-email">
