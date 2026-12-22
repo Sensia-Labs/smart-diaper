@@ -1,0 +1,52 @@
+.auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(480px, 1fr);
+  min-height: 100dvh;
+  width: 100%;
+}
+.auth-split__panel {
+  position: sticky; top: 0; height: 100dvh;
+  display: flex; flex-direction: column; gap: 32px;
+  padding: 44px 56px;
+  overflow: hidden;
+}
+.auth-split__brand { display: flex; align-items: baseline; gap: 12px; }
+.auth-split__wordmark { font: 800 34px/1 'Manrope', sans-serif; letter-spacing: -0.04em; }
+.auth-split__sub { font: 500 14px/1 'Roboto Mono', monospace; opacity: .7; }
+.auth-split__copy { max-width: 520px; }
+.auth-split__eyebrow { margin: 0 0 14px; font: 500 12px/1 'Roboto Mono', monospace; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.auth-split__title { margin: 0; font: 800 44px/1.05 'Manrope', sans-serif; letter-spacing: -0.035em; }
+.auth-split__text { margin: 16px 0 0; font: 400 17px/1.55 'Inter', sans-serif; opacity: .8; }
+.auth-split__form { display: flex; align-items: center; justify-content: center; padding: 40px; background: #ffffff; }
+.auth-split__card { width: 100%; max-width: 440px; }
+
+/* Staff: ink, clinical */
+.auth-split--staff .auth-split__panel { background: #101117; color: #f4f4f6; }
+.auth-split--staff .auth-split__shot--wide {
+  width: 118%; max-width: none; border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 30px 60px -20px rgba(0,0,0,.6);
+}
+.auth-split__facts { list-style: none; margin: auto 0 0; padding: 0; display: grid; gap: 10px; }
+.auth-split__facts li { padding-top: 10px; border-top: 1px solid rgba(255,255,255,.12); font: 500 13px/1.4 'Roboto Mono', monospace; color: #dcec92; }
+
+/* Parent: pale lemon, warm */
+.auth-split--parent .auth-split__panel { background: #e5f1a8; color: #101117; }
+.auth-split--parent .auth-split__form { background: #fbfaf6; }
+.auth-split__art { width: 78%; max-width: 440px; margin: auto auto 0; }
+.auth-split__note { margin: 0; font: 400 14px/1.5 'Inter', sans-serif; color: #4a5220; }
+
+/* the form screens fill their card instead of the old phone column */
+.auth-split__card > * { min-height: 0 !important; }
+
+.auth-split__card > * { background: transparent !important; padding-top: 0 !important; }
+.auth-split--staff .auth-split__form { background: #f4f5f2; }
+.auth-split__panel { gap: 26px; padding: 40px 56px 32px; }
+.auth-split__title { font-size: 40px; }
+.auth-split--staff .auth-split__shot--wide { width: 112%; flex: 0 1 auto; min-height: 0; object-fit: cover; object-position: left top; max-height: 42vh; }
+.auth-split__art { border-radius: 24px; width: 64%; }
+
+/* panel stays put; only the form column scrolls */
+.auth-split { height: 100dvh; overflow: hidden; }
+.auth-split__panel { position: relative; height: 100%; }
+.auth-split__form { height: 100dvh; overflow-y: auto; align-items: flex-start; }
+.auth-split__card { margin: auto 0; padding: 24px 0; }

@@ -27,7 +27,7 @@
   flex: 1;
   display: grid;
   grid-template-columns: 288px minmax(0, 1fr);
-  min-height: calc(100dvh - 47px); /* below the role switcher */
+  min-height: 100dvh; 
   background: #f6f7f4;
 }
 .desk--parent { background: var(--p-bg, #f7f7f5); }
@@ -35,7 +35,7 @@
 .desk-side {
   position: sticky;
   top: 0;
-  height: calc(100dvh - 47px);
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: 28px;
