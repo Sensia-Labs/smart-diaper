@@ -1,22 +1,31 @@
 <div align="center">
 
-# CINI Smart Diaper
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/logo-dark.png">
+  <img src="docs/screenshots/logo-light.png" alt="cini" height="110">
+</picture>
 
-**Care Intelligence for Neonates & Infants**
-A smart-diaper monitoring app for NICU clinical staff and parents. One codebase, on iPhone, Android and desktop.
+<hr>
 
-![React](https://img.shields.io/badge/React-19-20232a?logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
-![Capacitor](https://img.shields.io/badge/Capacitor-iOS%20%7C%20Android-119EFF?logo=capacitor&logoColor=white)
-![Node](https://img.shields.io/badge/Express-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
+![license](https://img.shields.io/badge/license-MIT-0a7bbb?style=flat-square)
+![react](https://img.shields.io/badge/react-19-149eca?style=flat-square&logo=react&logoColor=white)
+![typescript](https://img.shields.io/badge/typescript-5.7-3178c6?style=flat-square&logo=typescript&logoColor=white)
+![capacitor](https://img.shields.io/badge/runs%20on-iOS%20%C2%B7%20Android%20%C2%B7%20web-d4e77c?style=flat-square&logo=capacitor&logoColor=white)
+![backend](https://img.shields.io/badge/backend-Express%20%2B%20PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white)
+![status](https://img.shields.io/badge/use-vigilance%20aid%20only-e0623e?style=flat-square)
 
-<img src="docs/screenshots/landing.jpg" alt="CINI landing page with the parent app on iPhone and the NICU workspace on Android" width="100%" />
+### The smart diaper that tells you when. For parents at home and nurses in the NICU.
+
+<img src="docs/screenshots/banner.jpg" alt="CINI on iPhone, laptop and Android: parent home, NICU desktop workspace and baby dashboard" width="100%">
+
+<sub><b>CINI</b> · Care Intelligence for Neonates &amp; Infants</sub>
 
 </div>
 
 ## Screenshots
+
+### Landing page
+<img src="docs/screenshots/landing.jpg" alt="CINI landing page" width="100%" />
 
 ### NICU workspace on desktop
 <img src="docs/screenshots/desktop-nicu.jpg" alt="NICU workspace desktop layout: sidebar with authorized babies, wide baby dashboard" width="100%" />
