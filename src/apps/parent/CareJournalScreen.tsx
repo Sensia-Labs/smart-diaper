@@ -1,3 +1,4 @@
+import { NOW, TimeField, timeError, timeLabelOf, type TimeValue } from '../../components/TimeField';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
@@ -37,6 +38,8 @@ export function CareJournalScreen() {
   const [category, setCategory] = useState<'All' | 'Diaper' | 'Feeding' | 'Sleep'>('All');
   const [addOpen, setAddOpen] = useState(false);
   const [feedMl, setFeedMl] = useState('120');
+  const [napLength, setNapLength] = useState('1h 30m');
+  const [entryWhen, setEntryWhen] = useState<TimeValue>(NOW);
 
   const weekDays = useMemo(() => getCurrentWeek(), []);
   const selectedLabel = weekDays.find((d) => d.num === selectedDay)?.label ?? '';
@@ -273,48 +276,45 @@ export function CareJournalScreen() {
             >
               Log a diaper change
             </PillButton>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                type="number"
-                className="parent-input"
-                value={feedMl}
-                onChange={(e) => setFeedMl(e.target.value)}
-                aria-label="Feed volume in milliliters"
-                style={{
-                  border: '1px solid #e4e5e9',
-                  borderRadius: 24,
-                  padding: '0 16px',
-                  maxWidth: 110,
-                }}
-              />
+            <div className="journal-add__divider" role="separator">or log a feed or nap</div>
+            <TimeField label="When?" value={entryWhen} onChange={setEntryWhen} />
+            <div className="journal-add__row">
+              <label className="journal-add__field">
+                <span>Feed (ml)</span>
+                <input type="number" inputMode="numeric" min={5} max={400} value={feedMl}
+                  onChange={(e) => setFeedMl(e.target.value)} aria-label="Feed volume in milliliters" />
+              </label>
               <PillButton
                 variant="parent-outline"
+                disabled={Boolean(timeError(entryWhen))}
                 onClick={() => {
-                  logFeedOrSleep({
-                    babyId: baby.id,
-                    kind: 'feed',
-                    detail: 'Bottle feed',
-                    amountMl: Number(feedMl) || 120,
-                  });
+                  logFeedOrSleep({ babyId: baby.id, kind: 'feed', detail: 'Bottle feed', amountMl: Number(feedMl) || 120, timeLabel: timeLabelOf(entryWhen) });
+                  setEntryWhen(NOW);
                   setAddOpen(false);
                 }}
               >
-                Log feed (ml)
+                Log feed
               </PillButton>
             </div>
-            <PillButton
-              variant="parent-outline"
-              onClick={() => {
-                logFeedOrSleep({
-                  babyId: baby.id,
-                  kind: 'sleep',
-                  detail: '1h 30m',
-                });
-                setAddOpen(false);
-              }}
-            >
-              Log nap
-            </PillButton>
+            <div className="journal-add__row">
+              <label className="journal-add__field">
+                <span>Nap length</span>
+                <select value={napLength} onChange={(e) => setNapLength(e.target.value)} aria-label="Nap length">
+                  {['30m', '45m', '1h', '1h 30m', '2h', '2h 30m', '3h'].map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
+              <PillButton
+                variant="parent-outline"
+                disabled={Boolean(timeError(entryWhen))}
+                onClick={() => {
+                  logFeedOrSleep({ babyId: baby.id, kind: 'sleep', detail: napLength, timeLabel: timeLabelOf(entryWhen) });
+                  setEntryWhen(NOW);
+                  setAddOpen(false);
+                }}
+              >
+                Log nap
+              </PillButton>
+            </div>
           </div>
         </div>
       )}

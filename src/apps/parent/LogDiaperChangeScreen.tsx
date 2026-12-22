@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
+import { NOW, TimeField, timeError, timeLabelOf, type TimeValue } from '../../components/TimeField';
 import { useAppState } from '../../state/AppStateContext';
 import './parent.css';
 
@@ -9,20 +10,10 @@ export function LogDiaperChangeScreen() {
   const { parentBabies, selectedParentBabyId, logDiaperChange } = useAppState();
   const baby =
     parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
-  const [timeIdx, setTimeIdx] = useState(0);
+  const [when, setWhen] = useState<TimeValue>(NOW);
   const [diaperType, setDiaperType] = useState<'Wet' | 'Dirty' | 'Both'>('Wet');
   const [skinChecked, setSkinChecked] = useState(false);
   const [notes, setNotes] = useState('');
-  const timeOptions = useMemo(() => {
-    const fmt = (d: Date) =>
-      d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    const now = new Date();
-    return [
-      `Today, ${fmt(now)}`,
-      `Today, ${fmt(new Date(now.getTime() - 15 * 60000))}`,
-      `Today, ${fmt(new Date(now.getTime() - 45 * 60000))}`,
-    ];
-  }, []);
 
   if (!baby) {
     return (
@@ -56,11 +47,12 @@ export function LogDiaperChangeScreen() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (timeError(when)) return;
     logDiaperChange({
       babyId: baby.id,
       type: diaperType,
-      timeLabel: timeOptions[timeIdx],
-      isNow: timeIdx === 0,
+      timeLabel: timeLabelOf(when),
+      isNow: when.time === null && when.day === 'today',
       skinChecked,
       notes,
     });
@@ -107,25 +99,7 @@ export function LogDiaperChangeScreen() {
       </Card>
 
       <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 18, flex: 1 }}>
-        <div>
-          <label className="parent-field-label" style={{ fontSize: 16 }}>
-            When was the diaper changed?
-          </label>
-          <button
-            type="button"
-            className="parent-input-wrap"
-            style={{ width: '100%', height: 60, cursor: 'pointer', justifyContent: 'space-between' }}
-            onClick={() => setTimeIdx((i) => (i + 1) % timeOptions.length)}
-          >
-            <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <img src="/assets/parent/clock-field.svg" alt="" width={22} height={22} />
-              <span style={{ fontSize: 15, fontWeight: 500, color: '#101117' }}>
-                {timeOptions[timeIdx]}
-              </span>
-            </span>
-            <img src="/assets/parent/down-field.svg" alt="" width={18} height={18} />
-          </button>
-        </div>
+        <TimeField label="When was the diaper changed?" value={when} onChange={setWhen} />
 
         <div>
           <p className="parent-field-label" style={{ fontSize: 16 }}>
@@ -207,7 +181,7 @@ export function LogDiaperChangeScreen() {
         </div>
 
         <div style={{ marginTop: 'auto' }}>
-          <PillButton type="submit" variant="parent-lime" size="lg">
+          <PillButton type="submit" variant="parent-lime" size="lg" disabled={Boolean(timeError(when))}>
             Save change
           </PillButton>
         </div>

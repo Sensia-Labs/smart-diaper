@@ -152,6 +152,7 @@ export function createApiRouter(store) {
       kind: b.kind,
       detail: b.detail,
       amountMl: Number(b.amountMl) || undefined,
+      timeLabel: b.timeLabel,
     });
     res.status(201).json({ entry });
   }));
