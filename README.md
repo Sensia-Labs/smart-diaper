@@ -1,6 +1,46 @@
+<div align="center">
+
 # CINI Smart Diaper
 
-A fullstack, cross-platform app for **CINI (Care Intelligence for Neonates & Infants)** — a smart-diaper monitoring app for NICU clinical staff and parents. Built from scratch as a real, data-driven application (no bundled demo/mock data): the PostgreSQL database is the single source of truth.
+**Care Intelligence for Neonates & Infants**
+A smart-diaper monitoring app for NICU clinical staff and parents. One codebase, on iPhone, Android and desktop.
+
+![React](https://img.shields.io/badge/React-19-20232a?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Capacitor](https://img.shields.io/badge/Capacitor-iOS%20%7C%20Android-119EFF?logo=capacitor&logoColor=white)
+![Node](https://img.shields.io/badge/Express-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
+
+<img src="docs/screenshots/landing.jpg" alt="CINI landing page with the parent app on iPhone and the NICU workspace on Android" width="100%" />
+
+</div>
+
+## Screenshots
+
+### NICU workspace on desktop
+<img src="docs/screenshots/desktop-nicu.jpg" alt="NICU workspace desktop layout: sidebar with authorized babies, wide baby dashboard" width="100%" />
+
+### Mobile
+
+| Parent home | Care journal | Baby dashboard | Authorized babies | Alert center |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/mobile-parent-home.jpg" width="170" alt="Parent home" /> | <img src="docs/screenshots/mobile-parent-journal.jpg" width="170" alt="Care journal" /> | <img src="docs/screenshots/mobile-staff-dashboard.jpg" width="170" alt="NICU baby dashboard" /> | <img src="docs/screenshots/mobile-staff-babies.jpg" width="170" alt="Authorized babies" /> | <img src="docs/screenshots/mobile-staff-alerts.jpg" width="170" alt="Alert center" /> |
+| *Parent app* | *Parent app* | *NICU staff* | *NICU staff* | *NICU staff* |
+
+### Sign in, two spaces
+
+| NICU staff | Parents |
+| :---: | :---: |
+| <img src="docs/screenshots/signin-staff.jpg" alt="Staff sign-in, dark clinical layout" /> | <img src="docs/screenshots/signin-parent.jpg" alt="Parent sign-in, light layout" /> |
+
+> **Vigilance aid only.** CINI tells you a diaper is wet. It does not diagnose, and it never replaces a bedside check or the NICU monitors.
+
+---
+
+## What's inside
+
+The PostgreSQL database is the single source of truth in `api` mode; `demo` mode runs fully in the browser with sample data (see `VITE_DATA_MODE` below).
 
 - **Staff app** (NICU workspace): authorized-baby list, diaper/garment dashboard, moisture timeline, alert center, care records, and device pairing.
 - **Parent app**: create an account, add baby profiles, log diaper care / feeds / sleep, notifications, and a family profile.
