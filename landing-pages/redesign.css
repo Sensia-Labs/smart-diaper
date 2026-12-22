@@ -265,8 +265,8 @@ html.js .reveal {
 }
 .hero-art__label {
   position: absolute;
-  top: 27px;
-  left: 20px;
+  top: 25px;
+  left: 2px;
   z-index: 4;
   display: flex;
   align-items: center;
@@ -292,9 +292,9 @@ html.js .reveal {
 .hero-pod {
   position: absolute;
   top: 480px;
-  left: -16px;
+  left: -34px;
   z-index: 5;
-  width: 214px;
+  width: 202px;
   padding: 11px 13px 12px;
   border: 1px solid var(--ink);
   border-radius: 14px;
@@ -323,7 +323,7 @@ html.js .reveal {
   white-space: nowrap;
 }
 .hero-pod__tag i { width: 5px; height: 5px; border-radius: 50%; background: #2E8B64; }
-.hero-pod__art { display: block; width: 148px; height: auto; margin: 2px auto 0; }
+.hero-pod__art { display: block; width: 140px; height: auto; margin: 2px auto 0; }
 .hero-pod__foot { display: flex; flex-direction: column; gap: 1px; padding-top: 8px; border-top: 1px solid var(--line); }
 .hero-pod__foot strong { font-size: 10.5px; line-height: 1.35; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
 .hero-pod__foot span { font-family: var(--mono); font-size: 7.4px; line-height: 1.45; font-weight: 500; color: var(--muted); }
