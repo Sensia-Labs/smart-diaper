@@ -85,3 +85,5 @@
   .adm-head { flex-wrap: wrap; }
   .adm-stats { grid-template-columns: 1fr 1fr; }
 }
+.adm-version { margin: 0; padding: 0 10px; font: 500 11px 'Roboto Mono', monospace; color: #6b6e77; }
+@media (max-width: 1099px) { .adm-version { display: none; } }

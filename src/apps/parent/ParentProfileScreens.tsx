@@ -211,7 +211,7 @@ export function ParentProfileScreen() {
         </button>
       </div>
 
-      <p style={{ margin: 0, fontSize: 11, color: '#70727a' }}>Cini for parents · Version 1.0</p>
+      <p style={{ margin: 0, fontSize: 11, color: '#70727a' }}>Cini for parents · Version {__APP_VERSION__}</p>
 
       {infoSheet && (
         <div
