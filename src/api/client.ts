@@ -138,6 +138,11 @@ const liveApi = {
       method: 'POST',
       body: JSON.stringify({ accountId, name, birthDateLabel }),
     }),
+  setParentSensor: (accountId: string, babyId: string, connected: boolean, sensorId?: string) =>
+    request<{ baby: ParentBaby }>(`/parent/babies/${encodeURIComponent(babyId)}/sensor`, {
+      method: 'PUT',
+      body: JSON.stringify({ accountId, connected, sensorId }),
+    }),
   logDiaperChange: (input: {
     babyId: string;
     type: 'Wet' | 'Dirty' | 'Both';

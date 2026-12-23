@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/logo-dark.png">
-  <img src="docs/screenshots/logo-light.png" alt="cini" height="110">
+  <img src="docs/screenshots/logo-light.png" alt="Smart Diaper (cini)" height="110">
 </picture>
 
 <hr>
@@ -25,7 +25,9 @@
 ## Screenshots
 
 ### Landing page
-<img src="docs/screenshots/landing.jpg" alt="CINI landing page" width="100%" />
+<img src="docs/screenshots/landing.jpg" alt="Smart Diaper landing page: floating nav with the bear logo, hero with live notification cards" width="100%" />
+
+Floating pill navigation with the Smart Diaper bear logo, a hero with live notification cards and pointer/scroll parallax, step cards, rounded panels for parents, platforms and FAQ, and a call-to-action band.
 
 ### NICU workspace on desktop
 <img src="docs/screenshots/desktop-nicu.jpg" alt="NICU workspace desktop layout: sidebar with authorized babies, wide baby dashboard" width="100%" />
@@ -41,7 +43,7 @@
 
 | NICU staff | Parents |
 | :---: | :---: |
-| <img src="docs/screenshots/signin-staff.jpg" alt="Staff sign-in, dark clinical layout" /> | <img src="docs/screenshots/signin-parent.jpg" alt="Parent sign-in, light layout" /> |
+| <img src="docs/screenshots/signin-staff.jpg" alt="Staff sign-in: dark brand panel and form card" /> | <img src="docs/screenshots/signin-parent.jpg" alt="Parent sign-in: lime brand panel and form card" /> |
 
 > **Vigilance aid only.** CINI tells you a diaper is wet. It does not diagnose, and it never replaces a bedside check or the NICU monitors.
 
@@ -52,7 +54,11 @@
 The PostgreSQL database is the single source of truth in `api` mode; `demo` mode runs fully in the browser with sample data (see `VITE_DATA_MODE` below).
 
 - **Staff app** (NICU workspace): authorized-baby list, diaper/garment dashboard, moisture timeline, alert center, care records, and device pairing.
-- **Parent app**: create an account, add baby profiles, log diaper care / feeds / sleep, notifications, and a family profile.
+- **Parent app**: create an account, add baby profiles, log diaper care / feeds / sleep, notifications, and a family profile with:
+  - **Connected devices** (`/parent/devices`): add a diaper module by the ID printed on it, pair it with a baby, or remove it.
+  - **Shared caregivers** (`/parent/caregivers`): add and remove the people who help care for the baby, with their relationship.
+  - **Member since**: the date the account was created.
+- **Landing page & sign-in**: marketing page at `/` and desktop sign-in screens with the Smart Diaper branding (the bear logo is also the favicon).
 - **Backend**: Node.js + Express REST API backed by PostgreSQL (scrypt password hashing).
 - **Mobile**: the same web app wrapped with [Capacitor](https://capacitorjs.com) into native iOS and Android projects.
 
@@ -63,6 +69,7 @@ The PostgreSQL database is the single source of truth in `api` mode; `demo` mode
 ```
 smart-diaper/
 ├─ src/                 # React + TypeScript frontend (Vite)
+│  ├─ landing/          # marketing page, device frames, logo
 │  ├─ apps/staff/       # NICU staff screens
 │  ├─ apps/parent/      # Parent screens
 │  ├─ api/client.ts     # typed REST client
@@ -106,6 +113,10 @@ The app starts with an **empty database** — there is no seed data.
 
    The server also applies `database/schema.sql` automatically when
    `AUTO_MIGRATE=true` (the default).
+
+   **Upgrading an existing database?** Run `npm run db:setup` again: it adds
+   `parent_accounts.created_at` and `parent_babies.sensor_id` without touching
+   existing data.
 
 ---
 
@@ -201,7 +212,8 @@ Production build: `npm run build` (outputs `dist/`).
 | POST   | `/api/parent/diaper-logs`         | Log a diaper change                  |
 | POST   | `/api/parent/feed-sleep`          | Log a feed or sleep                  |
 | POST   | `/api/parent/notifications/read`  | Mark notifications read              |
-| PUT    | `/api/parent/account`             | Update parent account                |
+| PUT    | `/api/parent/account`             | Update parent account (incl. shared caregivers) |
+| PUT    | `/api/parent/babies/:babyId/sensor` | Pair (`connected: true`, `sensorId`) or remove a baby's diaper module |
 
 ---
 

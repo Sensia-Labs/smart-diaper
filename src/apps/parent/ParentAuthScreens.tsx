@@ -209,7 +209,7 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
 
   return (
     <div className="parent-theme parent-auth">
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+      <div className="parent-auth__brand" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span
             style={{

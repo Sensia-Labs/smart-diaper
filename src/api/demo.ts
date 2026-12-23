@@ -370,6 +370,7 @@ function createDatabase(): DemoDatabase {
         phone: '+1 555 010 2000',
         role: DEMO_ACCOUNTS.parent.role,
         sharedCaregivers: 'Daniel Thompson',
+        createdAt: new Date().toISOString(),
         password: DEMO_ACCOUNTS.parent.password,
       },
     ],
@@ -548,6 +549,12 @@ function loadDb(): DemoDatabase {
       const parsed = JSON.parse(raw) as DemoDatabase;
       if (parsed && parsed.version === DB_VERSION) {
         cachedDb = parsed;
+        // Accounts saved before sign-up dates were tracked: start counting from now.
+        if (parsed.parentAccounts.some((acc) => !acc.createdAt)) {
+          const now = new Date().toISOString();
+          parsed.parentAccounts.forEach((acc) => { acc.createdAt ??= now; });
+          persistDb();
+        }
         return parsed;
       }
     }
@@ -581,6 +588,7 @@ function publicParent(account: DemoParent): ParentAccount {
     phone: account.phone,
     role: account.role,
     sharedCaregivers: account.sharedCaregivers,
+    createdAt: account.createdAt,
   };
 }
 
@@ -729,6 +737,7 @@ export const demoApi = {
       phone: '',
       role: 'Parent',
       sharedCaregivers: '',
+      createdAt: new Date().toISOString(),
       password,
     };
     db.parentAccounts.push(account);
@@ -888,6 +897,17 @@ export const demoApi = {
   },
 
   // ---- Parent actions ------------------------------------------------------
+  async setParentSensor(accountId: string, babyId: string, connected: boolean, sensorId?: string): Promise<{ baby: ParentBaby }> {
+    const db = loadDb();
+    const baby = db.parentBabies.find((b) => b.id === babyId && b.accountId === accountId);
+    if (!baby) throw new Error('Baby not found.');
+    baby.diaperConnected = connected;
+    baby.diaperBatteryPct = connected ? 92 : 0;
+    baby.sensorId = connected ? String(sensorId ?? '').trim().toUpperCase().slice(0, 40) : '';
+    commit(db);
+    return { baby: publicBaby(baby) };
+  },
+
   async createParentBaby(accountId: string, name: string, birthDateLabel?: string) {
     const db = loadDb();
     const account = db.parentAccounts.find((candidate) => candidate.id === accountId);

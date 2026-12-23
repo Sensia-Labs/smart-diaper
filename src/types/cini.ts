@@ -88,6 +88,8 @@ export interface ParentBaby {
   diaperChangesToday: number;
   feedsToday: number;
   sleepTodayLabel: string;
+  /** ID printed on the paired diaper module, '' when none. */
+  sensorId?: string;
 }
 
 export interface ParentAccount {
@@ -97,6 +99,8 @@ export interface ParentAccount {
   phone: string;
   role: string;
   sharedCaregivers: string;
+  /** ISO date the account was created. */
+  createdAt?: string;
 }
 
 export interface DiaperLog {

@@ -28,6 +28,12 @@ export function ParentProfileScreen() {
             <p style={{ margin: '4px 0 0', fontSize: 14, color: '#101117' }}>
               {parentAccount?.role ?? 'Parent'} · {parentAccount?.email ?? ''}
             </p>
+            {parentAccount?.createdAt && (
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: '#3c4214' }}>
+                Member since{' '}
+                {new Date(parentAccount.createdAt).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -97,9 +103,7 @@ export function ParentProfileScreen() {
             type="button"
             className="parent-list-row"
             style={{ padding: '14px 16px' }}
-            onClick={() =>
-              setInfoSheet(`Shared caregivers: ${parentAccount?.sharedCaregivers || 'None added yet'}.`)
-            }
+            onClick={() => navigate('/parent/caregivers')}
           >
             <img src="/assets/parent/users.svg" alt="" width={22} height={22} />
             <span style={{ flex: 1 }}>
@@ -118,7 +122,7 @@ export function ParentProfileScreen() {
             type="button"
             className="parent-list-row"
             style={{ padding: '14px 16px' }}
-            onClick={() => navigate('/parent/diaper')}
+            onClick={() => navigate('/parent/devices')}
           >
             <img src="/assets/parent/device.svg" alt="" width={22} height={22} />
             <span style={{ flex: 1 }}>
@@ -126,7 +130,12 @@ export function ParentProfileScreen() {
                 Connected devices
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {baby ? `${baby.name}’s diaper sensor` : 'No device paired yet'}
+                {parentBabies.length === 0
+                  ? 'No device paired yet'
+                  : (() => {
+                      const n = parentBabies.filter((b) => b.diaperConnected).length;
+                      return n === 0 ? 'No sensor connected · Tap to connect' : `${n} of ${parentBabies.length} sensor${parentBabies.length > 1 ? 's' : ''} connected`;
+                    })()}
               </span>
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
@@ -200,14 +209,6 @@ export function ParentProfileScreen() {
         >
           <img src="/assets/parent/logout.svg" alt="" width={20} height={20} />
           <span style={{ fontSize: 15, color: '#70727a' }}>Sign out</span>
-        </button>
-        <button
-          type="button"
-          className="parent-section-link"
-          style={{ color: '#70727a' }}
-          onClick={() => navigate('/parent/splash')}
-        >
-          Replay intro
         </button>
       </div>
 

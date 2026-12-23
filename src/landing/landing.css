@@ -464,3 +464,35 @@
   .lp-nav__links { background: var(--white); border-radius: 24px; padding: 10px; }
   .lp-logo__tile { width: 38px; height: 38px; border-radius: 12px; }
 }
+
+/* ---------- Motion ---------- */
+.lp-word { display: inline-block; opacity: 0; transform: translateY(.45em) rotate(2deg); animation: lp-rise .8s var(--ease) forwards; }
+@keyframes lp-rise { to { opacity: 1; transform: none; } }
+.lp-hero__screens { --mx: 0; --my: 0; --sp: 0; }
+.lp-hero { --mx: 0; --my: 0; }
+.lp-hero__screens > * { transition: translate .6s var(--ease); }
+.lp .lp-hero__phone--front { translate: calc(var(--mx) * -14px) calc(var(--my) * -10px + var(--sp) * 40px); }
+.lp .lp-hero__phone--back { translate: calc(var(--mx) * 10px) calc(var(--my) * 8px + var(--sp) * -30px); }
+.lp-hero__ring { translate: calc(var(--mx) * 6px) calc(var(--my) * 6px); animation: lp-spin 30s linear infinite; }
+@keyframes lp-spin { to { rotate: 360deg; } }
+.lp-float--a { translate: calc(var(--mx) * -22px) calc(var(--my) * -16px); }
+.lp-float--b { translate: calc(var(--mx) * 20px) calc(var(--my) * 14px); }
+.lp-float { animation-name: lp-bob2; }
+@keyframes lp-bob2 { 0%, 100% { margin-top: 0; } 50% { margin-top: -10px; } }
+
+.lp-panel__spin { --sp: 0; transform: rotate(calc(-4deg + var(--sp) * 8deg)) translateY(calc(var(--sp) * 40px)); transition: transform .2s linear; }
+.lp .lp-panel__phone { transform: none; }
+
+.lp-step[data-tilt] { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s var(--ease), box-shadow .3s ease, opacity .7s var(--ease); }
+.lp-step.is-in:hover { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px); }
+
+.lp-strip { overflow: hidden; }
+.lp-marquee { display: flex; width: max-content; animation: lp-marquee 40s linear infinite; padding-block: 24px; }
+.lp-strip:hover .lp-marquee { animation-play-state: paused; }
+.lp-marquee__track { display: flex; gap: 64px; padding-right: 64px; }
+.lp-marquee span { display: inline-flex; align-items: center; gap: 10px; font: 600 15px/1 'Manrope', sans-serif; color: var(--body); white-space: nowrap; }
+.lp-marquee svg { width: 20px; height: 20px; color: var(--ink); }
+@keyframes lp-marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .lp-word { opacity: 1; transform: none; }
+}

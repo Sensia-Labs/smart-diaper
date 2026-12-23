@@ -47,6 +47,7 @@ const toParentAccount = (a) => ({
   phone: a.phone,
   role: a.role,
   sharedCaregivers: a.shared_caregivers,
+  createdAt: a.created_at ? new Date(a.created_at).toISOString() : undefined,
 });
 
 const toDiaperDevice = (d) => ({
@@ -119,6 +120,7 @@ const toParentBaby = (b) => ({
   diaperChangesToday: b.diaper_changes_today,
   feedsToday: b.feeds_today,
   sleepTodayLabel: b.sleep_today_label,
+  sensorId: b.sensor_id ?? '',
 });
 
 const toDiaperLog = (l) => ({
@@ -190,7 +192,7 @@ export function createStore(pool) {
       if (e.code === '23505') throw new HttpError(409, 'An account with that email already exists.');
       throw e;
     }
-    return { id, name: safeName, email: normalizedEmail, phone: '', role: 'Parent', sharedCaregivers: '' };
+    return { id, name: safeName, email: normalizedEmail, phone: '', role: 'Parent', sharedCaregivers: '', createdAt: new Date().toISOString() };
   }
 
   async function signInParent(email, password) {
@@ -472,6 +474,16 @@ export function createStore(pool) {
     return toParentBaby(rows[0]);
   }
 
+  async function setParentSensor({ accountId, babyId, connected, sensorId }) {
+    await assertParentBaby(accountId, babyId);
+    const id = connected ? String(sensorId ?? '').trim().toUpperCase().slice(0, 40) : '';
+    const { rows } = await pool.query(
+      `UPDATE parent_babies SET diaper_connected=$2, diaper_battery_pct=$3, sensor_id=$4 WHERE id=$1 RETURNING *`,
+      [babyId, !!connected, connected ? 92 : 0, id],
+    );
+    return toParentBaby(rows[0]);
+  }
+
   async function logDiaperChange({ accountId, babyId, type, timeLabel, skinChecked, notes, loggedBy = 'Logged by you' }) {
     if (!babyId) throw new HttpError(400, 'babyId is required.');
     if (!['Wet', 'Dirty', 'Both'].includes(type)) throw new HttpError(400, "type must be 'Wet', 'Dirty' or 'Both'.");
@@ -599,6 +611,7 @@ export function createStore(pool) {
     saveCareRecord,
     pairOrSwapSensor,
     createParentBaby,
+    setParentSensor,
     logDiaperChange,
     logFeedOrSleep,
     markNotificationRead,
