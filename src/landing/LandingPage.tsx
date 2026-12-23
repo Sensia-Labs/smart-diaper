@@ -1,67 +1,144 @@
 // ---------------------------------------------------------------------------
 // CINI landing page (route "/").
-// Source design: Figma "CINI-SMART-DIAPER-V1.1" → page "Landing · Web".
-// Visual language comes from the app itself: flat brand lime, ink, warm paper,
-// Manrope / Inter / Roboto Mono, real app screens, hairline rules. No
-// gradients, glows or decorative blobs. Styles: landing.css (`lp-` prefix).
+// Product-marketing layout: floating pill nav, hero with live UI cards, bento
+// feature grid, dark NICU band, CTA card, multi-column footer.
+// Real app screens via ./Devices. Styles: landing.css (`lp-` prefix).
 // ---------------------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import './landing.css';
-import { Laptop, Phone } from './Devices';
+import { Phone } from './Devices';
+import { Logo } from './Logo';
 
+/* ---------- Icons (24px stroke) ---------- */
+const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+const Icon = {
+  drop: <svg viewBox="0 0 24 24" {...P}><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z" /></svg>,
+  bell: <svg viewBox="0 0 24 24" {...P}><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>,
+  check: <svg viewBox="0 0 24 24" {...P}><rect x="4" y="4" width="16" height="16" rx="5" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>,
+  book: <svg viewBox="0 0 24 24" {...P}><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4V4Z" /><path d="M9 9h6M9 13h4" /></svg>,
+  users: <svg viewBox="0 0 24 24" {...P}><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.2A5.5 5.5 0 0 1 20.5 19" /></svg>,
+  shield: <svg viewBox="0 0 24 24" {...P}><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>,
+  pulse: <svg viewBox="0 0 24 24" {...P}><path d="M3 12h4l2-5 4 10 2-5h6" /></svg>,
+  thermo: <svg viewBox="0 0 24 24" {...P}><path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z" /><path d="M12 9v7" /></svg>,
+  alert: <svg viewBox="0 0 24 24" {...P}><path d="M12 4 2.8 19.5h18.4L12 4Z" /><path d="M12 10v4M12 17h.01" /></svg>,
+  clock: <svg viewBox="0 0 24 24" {...P}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>,
+  devices: <svg viewBox="0 0 24 24" {...P}><rect x="2.5" y="5" width="14" height="10" rx="1.5" /><path d="M1 18h17" /><rect x="17.5" y="9" width="5" height="10" rx="1.2" /></svg>,
+  bluetooth: <svg viewBox="0 0 24 24" {...P}><path d="m7 7 10 10-5 4V3l5 4L7 17" /></svg>,
+};
+
+function Arrow() {
+  return (
+    <svg className="lp-arrow" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" {...P}>
+      <path d="M4 10h12M11 5l5 5-5 5" />
+    </svg>
+  );
+}
+
+/* ---------- Scroll reveal ---------- */
+function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }: { children: ReactNode; className?: string; delay?: number; as?: 'div' | 'li' | 'section' }) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setShown(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect(); } }, { threshold: 0.12 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <Tag
+      ref={ref as never}
+      className={`lp-reveal ${shown ? 'is-in' : ''} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+/* ---------- Content ---------- */
 const STEPS = [
-  ['01', 'It senses', 'A thin sensor sits inside the diaper and notices wetness the moment it happens.'],
-  ['02', 'It tells you', 'The reading reaches the phone over Bluetooth LE and becomes a short, calm message.'],
-  ['03', 'You log it', 'One tap records the change, the skin check and a note. Feeds and naps go in the same journal.'],
+  { icon: Icon.drop, title: 'It senses', body: 'A thin, soft sensor sits inside the diaper and notices wetness the moment it happens.' },
+  { icon: Icon.bluetooth, title: 'It tells you', body: 'The reading reaches your phone over Bluetooth LE and becomes a short, calm message.' },
+  { icon: Icon.check, title: 'You log it', body: 'One tap records the change, skin check and a note. Feeds and naps live in the same journal.' },
 ];
 
-const PARENT_ROWS = [
-  ['Diaper status', 'Dry, or time for a fresh start'],
-  ['Care journal', 'Changes, feeds and naps together'],
-  ['More than one baby', 'Switch profiles in one tap'],
-  ['Updates', 'Today and earlier, mark all read'],
-];
-
-const NICU_ROWS = [
-  ['Moisture', '24-hour relative timeline'],
-  ['Garment', 'Temperature · SpO₂'],
-  ['Alerts', 'Care vs technical, acknowledge'],
-  ['Records', 'Timestamped, with who did it'],
+const NICU = [
+  { icon: Icon.pulse, k: 'Moisture', v: '24-hour relative timeline per baby' },
+  { icon: Icon.thermo, k: 'Garment', v: 'Temperature and SpO₂ at a glance' },
+  { icon: Icon.alert, k: 'Alerts', v: 'Care vs technical, with acknowledge' },
+  { icon: Icon.clock, k: 'Records', v: 'Timestamped, with who did it' },
 ];
 
 const FAQ = [
-  ['Does it diagnose anything?', 'No. It notices wetness and keeps a care record. Clinical judgement stays with people.'],
-  ['Who can see my baby’s data?', 'Only your family account. In hospital, only staff authorized for that baby.'],
+  ['Does it diagnose anything?', 'No. CINI notices wetness and keeps a care record. Clinical judgement always stays with people.'],
+  ['Who can see my baby’s data?', 'Only your family account. In hospital, only staff who are authorized for that specific baby.'],
   ['Do I need the sensor to try it?', 'No. The parent app and the NICU workspace both have demo accounts on their sign-in screens.'],
-  ['Does it work on my computer too?', 'Yes. Native apps for iPhone and Android, and the full app in any modern browser on Mac, Windows or Linux, with a wider layout on big screens.'],
+  ['Does it work on my computer too?', 'Yes. Native apps for iPhone and Android, plus the full app in any modern browser on Mac, Windows or Linux, with a wider layout on big screens.'],
 ];
 
-function Arrow() {
-  return <span aria-hidden="true" className="lp-arrow">→</span>;
+type Item = { t: string; d: string };
+function Panel({ id, tone, eyebrow, title, items, phone, cta }: {
+  id: string; tone: 'lime' | 'ink' | 'soft'; eyebrow: string; title: ReactNode; items: Item[];
+  phone: { src: string; alt: string; kind?: 'ios' | 'android' }; cta?: ReactNode;
+}) {
+  return (
+    <section id={id} className="lp-panel-wrap">
+      <div className="lp-wrap">
+        <div className={`lp-panel lp-panel--${tone}`}>
+          <Reveal className="lp-panel__copy">
+            <p className="lp-eyebrow">{eyebrow}</p>
+            <h2 className="lp-panel__title">{title}</h2>
+            <ol className="lp-numbered">
+              {items.map((it, i) => (
+                <li key={it.t}>
+                  <span className="lp-numbered__n">{i + 1}</span>
+                  <div><h3>{it.t}</h3><p>{it.d}</p></div>
+                </li>
+              ))}
+            </ol>
+            {cta}
+          </Reveal>
+          <Reveal delay={120} className="lp-panel__media">
+            <Phone kind={phone.kind ?? 'ios'} width={330} className="lp-panel__phone" src={phone.src} alt={phone.alt} />
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const close = () => setMenuOpen(false);
+
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 12);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
 
   return (
     <div className="lp">
       <a href="#main" className="lp-skip">Skip to content</a>
 
       {/* ---------------- Nav ---------------- */}
-      <header className="lp-nav">
-        <div className="lp-wrap lp-nav__inner">
-          <Link to="/" className="lp-wordmark" aria-label="cini, home">cini</Link>
+      <header className={`lp-nav ${scrolled ? 'is-scrolled' : ''}`}>
+        <div className="lp-nav__pill">
+          <Link to="/" className="lp-wordmark" aria-label="Smart diaper, home"><Logo /></Link>
           <nav className={`lp-nav__links ${menuOpen ? 'is-open' : ''}`} aria-label="Main">
-            <a href="#how" onClick={close}>how it works</a>
-            <a href="#parents" onClick={close}>for parents</a>
-            <a href="#nicu" onClick={close}>for nicu teams</a>
-            <a href="#everywhere" onClick={close}>everywhere</a>
-            <a href="#questions" onClick={close}>questions</a>
+            <a href="#how" onClick={close}>How it works</a>
+            <a href="#parents" onClick={close}>Parents</a>
+            <a href="#nicu" onClick={close}>NICU teams</a>
+            <a href="#everywhere" onClick={close}>Platforms</a>
+            <a href="#questions" onClick={close}>FAQ</a>
           </nav>
           <div className="lp-nav__end">
-            <Link to="/parent/splash" className="lp-btn lp-btn--ink lp-btn--sm">Open the app</Link>
+            <Link to="/staff/sign-in" className="lp-nav__signin">Staff sign in</Link>
+            <Link to="/parent/splash" className="lp-btn lp-btn--ink lp-btn--sm lp-nav__cta">Get started <span className="lp-nav__cta-ico"><Arrow /></span></Link>
             <button
               type="button"
               className="lp-menu"
@@ -69,7 +146,7 @@ export default function LandingPage() {
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
             >
-              {menuOpen ? 'close' : 'menu'}
+              <span /><span />
             </button>
           </div>
         </div>
@@ -78,194 +155,227 @@ export default function LandingPage() {
       <main id="main">
         {/* ---------------- Hero ---------------- */}
         <section className="lp-hero">
+          <div className="lp-hero__bg" aria-hidden="true" />
           <div className="lp-wrap lp-hero__grid">
             <div className="lp-hero__copy">
-              <p className="lp-mono">cini / smart diaper for home &amp; the nicu</p>
-              <h1 className="lp-h1">Closer to every little moment.</h1>
-              <p className="lp-hero__lead">
-                A small sensor in the diaper notices wetness and tells your phone. Parents stop guessing.
-                NICU nurses see which baby needs them next.
-              </p>
-              <div className="lp-actions">
+              <Reveal>
+                <span className="lp-badge"><b>New</b> NICU workspace now on desktop <Arrow /></span>
+              </Reveal>
+              <Reveal delay={60}>
+                <h1 className="lp-h1">Closer to every <em>little</em> moment.</h1>
+              </Reveal>
+              <Reveal delay={120}>
+                <p className="lp-hero__lead">
+                  A smart diaper sensor that notices wetness and gently tells your phone. Parents stop guessing.
+                  NICU nurses see which baby needs them next.
+                </p>
+              </Reveal>
+              <Reveal delay={180} className="lp-actions">
                 <Link to="/parent/splash" className="lp-btn lp-btn--ink">Try the parent app <Arrow /></Link>
-                <Link to="/staff/sign-in" className="lp-btn lp-btn--line">NICU workspace</Link>
-              </div>
-              <p className="lp-mono lp-hero__note">Vigilance aid only · non-diagnostic</p>
+                <Link to="/staff/sign-in" className="lp-btn lp-btn--ghost">Explore NICU workspace</Link>
+              </Reveal>
+              <Reveal delay={240}>
+                <ul className="lp-hero__stats">
+                  <li><b>Real-time</b><span>wetness alerts</span></li>
+                  <li><b>1 tap</b><span>to log a change</span></li>
+                  <li><b>iOS · Android · Web</b><span>one account</span></li>
+                </ul>
+              </Reveal>
             </div>
 
             <div className="lp-hero__screens">
-              <p className="lp-mono lp-hero__cap lp-hero__cap--a">fig. 1 — parent app, iPhone</p>
-              <p className="lp-mono lp-hero__cap lp-hero__cap--b">fig. 2 — nicu workspace, Android</p>
+              <div className="lp-hero__ring" aria-hidden="true" />
               <Phone
                 kind="android"
                 className="lp-hero__phone lp-hero__phone--back"
-                width={268}
+                width={262}
                 time="14:32"
                 src="/assets/landing/m-staff-dashboard.jpg"
-                alt="CINI NICU baby dashboard on Android showing a high moisture level, temperature and SpO2"
+                alt="CINI NICU baby dashboard on Android showing moisture level, temperature and SpO2"
               />
               <Phone
                 kind="ios"
                 className="lp-hero__phone lp-hero__phone--front"
-                width={300}
+                width={292}
                 src="/assets/landing/m-parent-home.jpg"
                 alt="CINI parent home screen on iPhone: diaper update, today at a glance and recent care"
               />
+              <div className="lp-float lp-float--a" aria-hidden="true">
+                <span className="lp-float__icon lp-float__icon--lime">{Icon.drop}</span>
+                <div><b>Diaper is wet</b><small>Mia · just now</small></div>
+              </div>
+              <div className="lp-float lp-float--b" aria-hidden="true">
+                <span className="lp-float__icon">{Icon.check}</span>
+                <div><b>Change logged</b><small>Skin looks good</small></div>
+              </div>
+              <div className="lp-float lp-float--c" aria-hidden="true">
+                <span className="lp-live" /> Sensor connected
+              </div>
             </div>
+          </div>
+        </section>
+
+        {/* ---------------- Trust strip ---------------- */}
+        <section className="lp-strip" aria-label="Highlights">
+          <div className="lp-wrap lp-strip__inner">
+            <span>{Icon.bluetooth} Bluetooth LE sensor</span>
+            <span>{Icon.shield} Private family accounts</span>
+            <span>{Icon.users} Role-based NICU access</span>
+            <span>{Icon.devices} Phone, tablet & desktop</span>
           </div>
         </section>
 
         {/* ---------------- How it works ---------------- */}
         <section id="how" className="lp-section">
           <div className="lp-wrap">
-            <div className="lp-head">
-              <div>
-                <p className="lp-label">01 — how it works</p>
-                <h2 className="lp-h2">Three small steps.<br />No more guessing.</h2>
-              </div>
-              <p className="lp-body lp-head__aside">
-                The diaper does the noticing. You do the caring. The app keeps a record of both, so the next person
-                on shift or the other parent at home picks up exactly where you left off.
+            <Reveal className="lp-head lp-head--center">
+              <p className="lp-eyebrow">How it works</p>
+              <h2 className="lp-h2">Three small steps. No more guessing.</h2>
+              <p className="lp-body">
+                The diaper does the noticing. You do the caring. CINI keeps a record of both, so the next person on
+                shift picks up exactly where you left off.
               </p>
-            </div>
-            <hr className="lp-rule" />
+            </Reveal>
             <ol className="lp-steps">
-              {STEPS.map(([n, title, body]) => (
-                <li key={n}>
-                  <span className="lp-mono lp-muted">{n}</span>
-                  <h3>{title}</h3>
-                  <p className="lp-body">{body}</p>
-                </li>
+              {STEPS.map((s, i) => (
+                <Reveal as="li" key={s.title} delay={i * 90} className="lp-card lp-step">
+                  <div className="lp-step__top">
+                    <span className="lp-iconbox">{s.icon}</span>
+                    <span className="lp-step__n">0{i + 1}</span>
+                  </div>
+                  <h3>{s.title}</h3>
+                  <p className="lp-body">{s.body}</p>
+                </Reveal>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* ---------------- Parents ---------------- */}
-        <section id="parents" className="lp-section lp-section--paper">
-          <div className="lp-wrap lp-split">
-            <div className="lp-art">
-              <img src="/assets/landing/parent-illustration.svg" alt="A parent holding a phone, with a diaper sensor confirming a check" width={360} height={400} />
-            </div>
-            <div className="lp-split__copy">
-              <p className="lp-label">02 — for parents</p>
-              <h2 className="lp-h2 lp-h2--md">Small updates.<br />More peace of mind.</h2>
-              <p className="lp-body">
-                The first months are loud enough. CINI only speaks up when something changed, and keeps the rest
-                of the day in a journal you can read in ten seconds.
-              </p>
-              <dl className="lp-table">
-                {PARENT_ROWS.map(([k, v]) => (
-                  <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-                ))}
-              </dl>
-              <Link to="/parent/splash" className="lp-btn lp-btn--ink">Try the parent app <Arrow /></Link>
-            </div>
-          </div>
-        </section>
+        <Panel
+          id="parents"
+          tone="lime"
+          eyebrow="For parents"
+          title={<>Small updates.<br />More peace of mind.</>}
+          items={[
+            { t: 'Diaper status, at a glance', d: 'Dry, or time for a fresh start. A calm notification instead of a midnight check.' },
+            { t: 'One care journal', d: 'Changes, feeds and naps together, in order, readable in ten seconds.' },
+            { t: 'More than one baby', d: 'Switch profiles in a single tap. Twins welcome.' },
+            { t: 'Private by default', d: 'Only your family account sees your baby’s data.' },
+          ]}
+          phone={{ src: '/assets/landing/m-parent-home.jpg', alt: 'Parent home screen with diaper status' }}
+          cta={<Link to="/parent/splash" className="lp-btn lp-btn--ink">Try the parent app <Arrow /></Link>}
+        />
 
         {/* ---------------- NICU ---------------- */}
         <section id="nicu" className="lp-section lp-section--ink">
-          <div className="lp-wrap lp-split lp-split--reverse">
-            <div className="lp-split__copy">
-              <p className="lp-label lp-label--dim">03 — for nicu teams</p>
-              <h2 className="lp-h2 lp-h2--md">Which baby needs you next.</h2>
+          <div className="lp-nicu__glow" aria-hidden="true" />
+          <div className="lp-wrap lp-split">
+            <Reveal className="lp-split__copy">
+              <p className="lp-eyebrow lp-eyebrow--lime">For NICU teams</p>
+              <h2 className="lp-h2">Know which baby needs you next.</h2>
               <p className="lp-body">
-                Each nurse sees only the babies they are authorized for. Babies with an active alert are pinned to
-                the top, and care alerts are kept apart from a sensor that simply lost signal.
+                Each nurse sees only the babies they are authorized for. Babies with an active alert are pinned to the
+                top, and care alerts are kept apart from a sensor that simply lost signal.
               </p>
-              <dl className="lp-table lp-table--spec">
-                {NICU_ROWS.map(([k, v]) => (
-                  <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+              <ul className="lp-features">
+                {NICU.map((f) => (
+                  <li key={f.k}>
+                    <span className="lp-iconbox lp-iconbox--dark">{f.icon}</span>
+                    <div><b>{f.k}</b><span>{f.v}</span></div>
+                  </li>
                 ))}
-              </dl>
+              </ul>
               <Link to="/staff/sign-in" className="lp-btn lp-btn--lime">Open the NICU workspace <Arrow /></Link>
-            </div>
-            <div className="lp-pair">
-              <Phone kind="ios" width={268} time="14:32" className="lp-pair__a" src="/assets/landing/m-staff-babies.jpg" alt="Authorized babies list with a pinned baby that needs attention" />
-              <Phone kind="android" width={268} time="14:33" className="lp-pair__b" src="/assets/landing/m-staff-alerts.jpg" alt="Alert center separating care alerts from technical alerts" />
-            </div>
-          </div>
-        </section>
-
-        {/* ---------------- Everywhere ---------------- */}
-        <section id="everywhere" className="lp-section lp-section--paper lp-every">
-          <div className="lp-wrap">
-            <div className="lp-head">
-              <div>
-                <p className="lp-label">04 — everywhere</p>
-                <h2 className="lp-h2">One app. Phone,<br />tablet and desktop.</h2>
+            </Reveal>
+            <Reveal delay={120} className="lp-pair">
+              <Phone kind="ios" width={262} time="14:32" className="lp-pair__a" src="/assets/landing/m-staff-babies.jpg" alt="Authorized babies list with a pinned baby that needs attention" />
+              <Phone kind="android" width={262} time="14:33" className="lp-pair__b" src="/assets/landing/m-staff-alerts.jpg" alt="Alert center separating care alerts from technical alerts" />
+              <div className="lp-float lp-float--dark lp-float--d" aria-hidden="true">
+                <span className="lp-float__icon lp-float__icon--alert">{Icon.alert}</span>
+                <div><b>Bed 4 · High moisture</b><small>Pinned to top</small></div>
               </div>
-              <p className="lp-body lp-head__aside">
-                The same CINI runs as a native app on iPhone and Android, and in the browser on any laptop or
-                ward computer. On a big screen the NICU workspace opens up: every authorized baby in a sidebar,
-                the selected baby’s dashboard beside it.
-              </p>
-            </div>
-
-            <div className="lp-stage">
-              <Laptop
-                className="lp-stage__laptop"
-                src="/assets/landing/d-staff-dashboard.jpg"
-                alt="CINI NICU workspace on a laptop: sidebar with authorized babies and alerts, wide baby dashboard"
-              />
-              <Phone kind="ios" width={210} className="lp-stage__ios" src="/assets/landing/m-parent-journal.jpg" alt="CINI care journal on iPhone" />
-              <Phone kind="android" width={196} time="14:33" className="lp-stage__android" src="/assets/landing/m-staff-alerts.jpg" alt="CINI alert center on Android" />
-            </div>
-
-            <ul className="lp-platforms">
-              <li><span className="lp-mono">ios</span><b>iPhone &amp; iPad</b><small>Native app</small></li>
-              <li><span className="lp-mono">android</span><b>Android phones</b><small>Native app</small></li>
-              <li><span className="lp-mono">web</span><b>Mac, Windows, Linux</b><small>Chrome, Safari, Edge, Firefox</small></li>
-              <li><span className="lp-mono">sync</span><b>One account</b><small>Same data on every device</small></li>
-            </ul>
+            </Reveal>
           </div>
         </section>
+
+        <Panel
+          id="everywhere"
+          tone="ink"
+          eyebrow="Platforms"
+          title={<>One app. Phone,<br />tablet and desktop.</>}
+          items={[
+            { t: 'iPhone & iPad', d: 'A native app, with notifications the moment a diaper is wet.' },
+            { t: 'Android phones', d: 'The same native app and the same calm alerts.' },
+            { t: 'Mac, Windows, Linux', d: 'The full app in Chrome, Safari, Edge or Firefox, with a wide NICU layout.' },
+            { t: 'One account', d: 'The same data on every device, so the next person picks up where you left off.' },
+          ]}
+          phone={{ src: '/assets/landing/m-parent-journal.jpg', alt: 'Care journal on iPhone' }}
+        />
 
         {/* ---------------- Principle ---------------- */}
-        <section className="lp-section lp-section--tall">
-          <div className="lp-wrap">
-            <p className="lp-label">05 — what it is not</p>
+        <section className="lp-section lp-section--soft lp-principle">
+          <Reveal className="lp-wrap">
+            <span className="lp-iconbox lp-iconbox--lime lp-principle__icon">{Icon.shield}</span>
             <p className="lp-statement">
-              CINI is a vigilance aid. It tells you a diaper is wet. It does not diagnose, and it never replaces a
-              bedside check or the NICU monitors.
+              CINI is a <mark>vigilance aid</mark>. It tells you a diaper is wet. It does not diagnose, and it never
+              replaces a bedside check or the NICU monitors.
             </p>
-          </div>
+          </Reveal>
         </section>
 
-        {/* ---------------- Questions ---------------- */}
-        <section id="questions" className="lp-section lp-section--paper">
-          <div className="lp-wrap lp-faq">
-            <div>
-              <p className="lp-label">06 — questions</p>
-              <h2 className="lp-h2 lp-h2--sm">Asked by<br />parents &amp; nurses.</h2>
+        <Panel
+          id="questions"
+          tone="soft"
+          eyebrow="FAQ"
+          title={<>Asked by parents<br />&amp; nurses.</>}
+          items={FAQ.map(([t, d]) => ({ t, d }))}
+          phone={{ src: '/assets/landing/m-staff-alerts.jpg', alt: 'Alert center separating care alerts from technical alerts', kind: 'android' }}
+        />
+
+        {/* ---------------- CTA ---------------- */}
+        <section className="lp-cta-wrap">
+          <Reveal className="lp-wrap">
+            <div className="lp-cta">
+              <div className="lp-cta__copy">
+                <h2 className="lp-h2">Try it tonight.</h2>
+                <p className="lp-body">Demo accounts are ready on both sign-in screens. It takes less than a minute.</p>
+              </div>
+              <div className="lp-actions">
+                <Link to="/parent/splash" className="lp-btn lp-btn--ink">Open the parent app <Arrow /></Link>
+                <Link to="/staff/sign-in" className="lp-btn lp-btn--ghost">NICU workspace</Link>
+              </div>
             </div>
-            <div className="lp-faq__list">
-              {FAQ.map(([q, a]) => (
-                <details key={q}>
-                  <summary>{q}</summary>
-                  <p className="lp-body">{a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
+          </Reveal>
         </section>
       </main>
 
       {/* ---------------- Footer ---------------- */}
       <footer className="lp-footer">
         <div className="lp-wrap">
-          <div className="lp-footer__top">
-            <p className="lp-h2 lp-h2--sm">Try it tonight.</p>
-            <div className="lp-actions">
-              <Link to="/parent/splash" className="lp-btn lp-btn--ink">Parent app <Arrow /></Link>
-              <Link to="/staff/sign-in" className="lp-btn lp-btn--line">NICU workspace</Link>
+          <div className="lp-footer__grid">
+            <div className="lp-footer__brand">
+              <Link to="/" className="lp-wordmark" aria-label="Smart diaper, home"><Logo /></Link>
+              <p>Care Intelligence for Neonates &amp; Infants. A smart diaper for home and the NICU.</p>
+            </div>
+            <div>
+              <h4>Product</h4>
+              <a href="#how">How it works</a>
+              <a href="#parents">For parents</a>
+              <a href="#nicu">For NICU teams</a>
+              <a href="#everywhere">Platforms</a>
+            </div>
+            <div>
+              <h4>Apps</h4>
+              <Link to="/parent/splash">Parent app</Link>
+              <Link to="/staff/sign-in">NICU workspace</Link>
+            </div>
+            <div>
+              <h4>Help</h4>
+              <a href="#questions">FAQ</a>
             </div>
           </div>
-          <p className="lp-giant" aria-hidden="true">cini</p>
-          <hr className="lp-rule" />
-          <div className="lp-footer__bottom lp-mono">
-            <span>Care Intelligence for Neonates &amp; Infants</span>
+          <div className="lp-footer__bottom">
+            <span>© {new Date().getFullYear()} Smart Diaper Labs. All rights reserved.</span>
             <span>Vigilance aid only · non-diagnostic</span>
           </div>
         </div>
