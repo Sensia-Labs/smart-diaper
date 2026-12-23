@@ -129,7 +129,10 @@ function Words({ text }: { text: string }) {
   return (
     <>
       {text.split(' ').map((w, i) => (
-        <span key={i} className="lp-word" style={{ animationDelay: `${120 + i * 70}ms` }}>{w}{' '}</span>
+        <React.Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="lp-word" style={{ animationDelay: `${120 + i * 70}ms` }}>{w}</span>
+        </React.Fragment>
       ))}
     </>
   );
