@@ -131,6 +131,13 @@ export function createApiRouter(store) {
     res.status(201).json({ baby });
   }));
 
+  router.put('/parent/babies/:babyId/sensor', wrap(async (req, res) => {
+    const { accountId, connected, sensorId } = req.body ?? {};
+    if (!accountId) return res.status(400).json({ error: 'accountId is required.' });
+    const baby = await store.setParentSensor({ accountId, babyId: req.params.babyId, connected: !!connected, sensorId });
+    res.json({ baby });
+  }));
+
   router.post('/parent/diaper-logs', wrap(async (req, res) => {
     const b = req.body ?? {};
     const entry = await store.logDiaperChange({

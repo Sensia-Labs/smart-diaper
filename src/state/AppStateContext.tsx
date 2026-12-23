@@ -97,6 +97,7 @@ interface AppStateContextValue {
   selectedParentBabyId: string;
   selectParentBaby: (babyId: string) => void;
   createParentBaby: (name: string, birthDateLabel?: string) => Promise<boolean>;
+  setParentSensor: (babyId: string, connected: boolean, sensorId?: string) => Promise<boolean>;
   diaperLogs: DiaperLog[];
   feedLogs: FeedLog[];
   sleepLogs: SleepLog[];
@@ -289,6 +290,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const selectParentBaby = (babyId: string) => {
     if (parentBabies.some((b) => b.id === babyId)) {
       setSelectedParentBabyId(babyId);
+    }
+  };
+
+  const setParentSensor = async (babyId: string, connected: boolean, sensorId?: string) => {
+    if (!parentAccount) return false;
+    try {
+      const { baby } = await api.setParentSensor(parentAccount.id, babyId, connected, sensorId);
+      setParentBabies((list) => list.map((b) => (b.id === babyId ? { ...b, ...baby } : b)));
+      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -522,6 +534,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         selectedParentBabyId,
         selectParentBaby,
         createParentBaby,
+        setParentSensor,
         diaperLogs,
         feedLogs,
         sleepLogs,
