@@ -4,7 +4,7 @@
 // feature grid, dark NICU band, CTA card, multi-column footer.
 // Real app screens via ./Devices. Styles: landing.css (`lp-` prefix).
 // ---------------------------------------------------------------------------
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import './landing.css';
 import { Phone } from './Devices';
@@ -78,6 +78,63 @@ const FAQ = [
   ['Does it work on my computer too?', 'Yes. Native apps for iPhone and Android, plus the full app in any modern browser on Mac, Windows or Linux, with a wider layout on big screens.'],
 ];
 
+/* ---------- Motion: pointer parallax, scroll progress, card tilt ---------- */
+function useLandingMotion(root: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const vh = window.innerHeight;
+        el.querySelectorAll<HTMLElement>('[data-scroll]').forEach((n) => {
+          const r = n.getBoundingClientRect();
+          const p = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / vh));
+          n.style.setProperty('--sp', p.toFixed(3));
+        });
+      });
+    };
+    const hero = el.querySelector<HTMLElement>('.lp-hero');
+    const onMove = (e: PointerEvent) => {
+      if (!hero) return;
+      const r = hero.getBoundingClientRect();
+      hero.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+      hero.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+    };
+    const onTilt = (e: PointerEvent) => {
+      const card = (e.target as HTMLElement).closest<HTMLElement>('[data-tilt]');
+      el.querySelectorAll<HTMLElement>('[data-tilt]').forEach((c) => { if (c !== card) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width) - 0.5) * 10}deg`);
+      card.style.setProperty('--rx', `${(0.5 - ((e.clientY - r.top) / r.height)) * 10}deg`);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    hero?.addEventListener('pointermove', onMove);
+    el.addEventListener('pointermove', onTilt);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      hero?.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointermove', onTilt);
+    };
+  }, [root]);
+}
+
+function Words({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(' ').map((w, i) => (
+        <span key={i} className="lp-word" style={{ animationDelay: `${120 + i * 70}ms` }}>{w}{' '}</span>
+      ))}
+    </>
+  );
+}
+
 type Item = { t: string; d: string };
 function Panel({ id, tone, eyebrow, title, items, phone, cta }: {
   id: string; tone: 'lime' | 'ink' | 'soft'; eyebrow: string; title: ReactNode; items: Item[];
@@ -100,9 +157,9 @@ function Panel({ id, tone, eyebrow, title, items, phone, cta }: {
             </ol>
             {cta}
           </Reveal>
-          <Reveal delay={120} className="lp-panel__media">
+          <Reveal delay={120} className="lp-panel__media"><div className="lp-panel__spin" data-scroll>
             <Phone kind={phone.kind ?? 'ios'} width={330} className="lp-panel__phone" src={phone.src} alt={phone.alt} />
-          </Reveal>
+          </div></Reveal>
         </div>
       </div>
     </section>
@@ -113,6 +170,8 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const close = () => setMenuOpen(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLandingMotion(rootRef);
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 12);
@@ -122,7 +181,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="lp">
+    <div className="lp" ref={rootRef}>
       <a href="#main" className="lp-skip">Skip to content</a>
 
       {/* ---------------- Nav ---------------- */}
@@ -161,8 +220,8 @@ export default function LandingPage() {
               <Reveal>
                 <span className="lp-badge"><b>New</b> NICU workspace now on desktop <Arrow /></span>
               </Reveal>
-              <Reveal delay={60}>
-                <h1 className="lp-h1">Closer to every <em>little</em> moment.</h1>
+              <Reveal delay={0}>
+                <h1 className="lp-h1"><Words text="Closer to every" /> <em className="lp-word" style={{ animationDelay: '330ms' }}>little</em> <Words text="moment." /></h1>
               </Reveal>
               <Reveal delay={120}>
                 <p className="lp-hero__lead">
@@ -183,7 +242,7 @@ export default function LandingPage() {
               </Reveal>
             </div>
 
-            <div className="lp-hero__screens">
+            <div className="lp-hero__screens" data-scroll>
               <div className="lp-hero__ring" aria-hidden="true" />
               <Phone
                 kind="android"
@@ -221,7 +280,7 @@ export default function LandingPage() {
             <span>{Icon.bluetooth} Bluetooth LE sensor</span>
             <span>{Icon.shield} Private family accounts</span>
             <span>{Icon.users} Role-based NICU access</span>
-            <span>{Icon.devices} Phone, tablet & desktop</span>
+            <span>{Icon.devices} Phone, tablet &amp; desktop</span>
           </div>
         </section>
 
@@ -238,7 +297,7 @@ export default function LandingPage() {
             </Reveal>
             <ol className="lp-steps">
               {STEPS.map((s, i) => (
-                <Reveal as="li" key={s.title} delay={i * 90} className="lp-card lp-step">
+                <Reveal as="li" key={s.title} delay={i * 90} className="lp-card lp-step" data-tilt>
                   <div className="lp-step__top">
                     <span className="lp-iconbox">{s.icon}</span>
                     <span className="lp-step__n">0{i + 1}</span>
