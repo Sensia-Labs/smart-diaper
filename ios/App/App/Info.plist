@@ -48,5 +48,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Smart Diaper uses Bluetooth to connect to your baby's diaper module and alert you when the diaper is wet.</string>
 </dict>
 </plist>
