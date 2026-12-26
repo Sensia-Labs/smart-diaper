@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { connectModule, scanForModule } from '../ble/diaperSensor';
+import { BLE_CONFIG } from '../ble/config';
 import { api } from '../api/client';
 import type {
   AlertItem,
@@ -15,6 +17,13 @@ import type {
   SleepLog,
   StaffUser,
 } from '../types/cini';
+
+export interface LiveSensor {
+  mode: 'connecting' | 'bluetooth' | 'simulated';
+  moisturePct: number;
+  batteryPct?: number;
+  updatedAt: number;
+}
 
 // ---- Session persistence ---------------------------------------------------
 // Only the signed-in identity (no password) is kept, so a page refresh or an
@@ -98,6 +107,11 @@ interface AppStateContextValue {
   selectParentBaby: (babyId: string) => void;
   createParentBaby: (name: string, birthDateLabel?: string) => Promise<boolean>;
   setParentSensor: (babyId: string, connected: boolean, sensorId?: string) => Promise<boolean>;
+  /** Live Bluetooth / simulated readings per baby. */
+  liveSensors: Record<string, LiveSensor>;
+  connectLiveSensor: (babyId: string) => Promise<{ ok: boolean; error?: string }>;
+  simulateLiveSensor: (babyId: string) => void;
+  stopLiveSensor: (babyId: string) => Promise<void>;
   diaperLogs: DiaperLog[];
   feedLogs: FeedLog[];
   sleepLogs: SleepLog[];
@@ -302,6 +316,92 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     } catch {
       return false;
     }
+  };
+
+  // ---- Live sensor (Bluetooth or simulation) -------------------------------
+  const [liveSensors, setLiveSensors] = useState<Record<string, LiveSensor>>({});
+  const stopFns = useRef<Record<string, () => Promise<void> | void>>({});
+  const wetRef = useRef<Record<string, boolean>>({});
+
+  const raiseWetAlert = (babyId: string, pct: number) => {
+    const baby = parentBabies.find((b) => b.id === babyId);
+    const name = baby?.name ?? 'Your baby';
+    const now = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    setParentBabies((prev) => prev.map((b) => (b.id === babyId ? { ...b, moistureDetected: true, moistureDetectedAt: now } : b)));
+    setParentNotifications((prev) => [
+      {
+        id: `pn-${Date.now()}`,
+        babyId,
+        family: 'care',
+        title: 'Moisture detected',
+        body: `${name}’s diaper is wet (${pct}%). Time for a fresh one.`,
+        timeLabel: 'Just now',
+        group: 'TODAY',
+        unread: true,
+        icon: 'diaper',
+      },
+      ...prev,
+    ]);
+    try { navigator.vibrate?.([300, 120, 300]); } catch { /* not supported */ }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try { new Notification('Moisture detected', { body: `${name}’s diaper is wet. Time for a fresh one.`, icon: '/favicon.svg' }); } catch { /* ignore */ }
+    }
+  };
+
+  const handleReading = (babyId: string, mode: LiveSensor['mode'], moisturePct: number, batteryPct?: number) => {
+    setLiveSensors((prev) => ({ ...prev, [babyId]: { mode, moisturePct, batteryPct, updatedAt: Date.now() } }));
+    const wet = moisturePct >= BLE_CONFIG.threshold;
+    // Alert once per wetting; re-arm when the reading drops well below the threshold (fresh diaper).
+    if (wet && !wetRef.current[babyId]) raiseWetAlert(babyId, moisturePct);
+    if (wet) wetRef.current[babyId] = true;
+    else if (moisturePct < BLE_CONFIG.threshold - 15) wetRef.current[babyId] = false;
+  };
+
+  const askNotificationPermission = () => {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+  };
+
+  const stopLiveSensor = async (babyId: string) => {
+    const stop = stopFns.current[babyId];
+    delete stopFns.current[babyId];
+    await stop?.();
+    setLiveSensors((prev) => { const next = { ...prev }; delete next[babyId]; return next; });
+  };
+
+  const connectLiveSensor = async (babyId: string) => {
+    askNotificationPermission();
+    await stopLiveSensor(babyId);
+    try {
+      const { deviceId, name } = await scanForModule();
+      setLiveSensors((prev) => ({ ...prev, [babyId]: { mode: 'connecting', moisturePct: 0, updatedAt: Date.now() } }));
+      const stop = await connectModule(
+        deviceId,
+        (r) => handleReading(babyId, 'bluetooth', r.moisturePct, r.batteryPct),
+        () => setLiveSensors((prev) => { const next = { ...prev }; delete next[babyId]; return next; }),
+      );
+      stopFns.current[babyId] = stop;
+      await setParentSensor(babyId, true, name.toUpperCase());
+      return { ok: true };
+    } catch (e) {
+      setLiveSensors((prev) => { const next = { ...prev }; delete next[babyId]; return next; });
+      const msg = e instanceof Error ? e.message : String(e);
+      return { ok: false, error: /cancel/i.test(msg) ? 'No module selected.' : msg };
+    }
+  };
+
+  /** Demo without hardware: the reading climbs from dry to wet over ~20 s. */
+  const simulateLiveSensor = (babyId: string) => {
+    askNotificationPermission();
+    void stopLiveSensor(babyId).then(() => {
+      let pct = 5;
+      wetRef.current[babyId] = false;
+      handleReading(babyId, 'simulated', pct, 88);
+      const timer = window.setInterval(() => {
+        pct = Math.min(100, pct + 6);
+        handleReading(babyId, 'simulated', pct, 88);
+      }, 1500);
+      stopFns.current[babyId] = () => window.clearInterval(timer);
+    });
   };
 
   const createParentBaby = async (name: string, birthDateLabel?: string) => {
@@ -535,6 +635,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         selectParentBaby,
         createParentBaby,
         setParentSensor,
+        liveSensors,
+        connectLiveSensor,
+        simulateLiveSensor,
+        stopLiveSensor,
         diaperLogs,
         feedLogs,
         sleepLogs,
