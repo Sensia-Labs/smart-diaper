@@ -575,6 +575,36 @@ function persistDb(): void {
   }
 }
 
+// ---- Password hashing for the browser demo ------------------------------------
+// Passwords typed by users are stored as PBKDF2-SHA256 hashes, never in plain text.
+// (The built-in sample accounts start with their public demo password and are
+// upgraded to a hash the first time they sign in.)
+const PBKDF2_ROUNDS = 120_000;
+const toHex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+async function derive(password: string, saltHex: string): Promise<string> {
+  const salt = new Uint8Array(saltHex.match(/../g)!.map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ROUNDS }, key, 256));
+}
+async function hashDemoPassword(password: string): Promise<string> {
+  const salt = toHex(crypto.getRandomValues(new Uint8Array(16)).buffer);
+  return ['pbkdf2', salt, await derive(password, salt)].join('$');
+}
+/** Checks a password; upgrades a legacy plain-text value to a hash on success. */
+async function checkDemoPassword(holder: { password: string }, password: string): Promise<boolean> {
+  const stored = holder.password ?? '';
+  if (stored.startsWith('pbkdf2$')) {
+    const [, salt, hash] = stored.split('$');
+    const candidate = await derive(String(password ?? ''), salt);
+    let diff = candidate.length ^ hash.length;
+    for (let i = 0; i < Math.min(candidate.length, hash.length); i++) diff |= candidate.charCodeAt(i) ^ hash.charCodeAt(i);
+    return diff === 0;
+  }
+  if (stored !== password) return false;
+  holder.password = await hashDemoPassword(password);
+  return true;
+}
+
 function commit(db: DemoDatabase): void {
   cachedDb = db;
   persistDb();
@@ -620,7 +650,8 @@ export const demoApi = {
     if (!db.admins) { db.admins = defaultAdmins(); commit(db); }
     const value = String(email ?? '').trim().toLowerCase();
     const admin = db.admins.find((a) => a.email.toLowerCase() === value);
-    if (!admin || admin.password !== password) throw new Error('Invalid email or password.');
+    if (!admin || !(await checkDemoPassword(admin, password))) throw new Error('Invalid email or password.');
+    commit(db);
     return { admin: { id: admin.id, name: admin.name, email: admin.email } };
   },
 
@@ -653,9 +684,9 @@ export const demoApi = {
     const email = input.email.trim().toLowerCase();
     if (!input.name.trim()) throw new Error('Enter the staff member’s name.');
     if (!email.includes('@')) throw new Error('Enter a valid email address.');
-    if (input.password.length < 8) throw new Error('Password must be at least 8 characters.');
+    if (input.password.length < 10 || !/[A-Za-z]/.test(input.password) || !/[0-9]/.test(input.password)) throw new Error('Password must be at least 10 characters and contain letters and numbers.');
     if (db.staff.some((m) => m.email.toLowerCase() === email)) throw new Error('A staff account with that email already exists.');
-    db.staff.push({ id: uid('staff'), name: input.name.trim(), email, phone: input.phone.trim(), role: input.role.trim() || 'NICU Nurse', password: input.password, babyIds: [] });
+    db.staff.push({ id: uid('staff'), name: input.name.trim(), email, phone: input.phone.trim(), role: input.role.trim() || 'NICU Nurse', password: await hashDemoPassword(input.password), babyIds: [] });
     commit(db);
     return { ok: true };
   },
@@ -703,7 +734,7 @@ export const demoApi = {
     const staff = db.staff.find(
       (member) => member.email.toLowerCase() === value || member.phone.toLowerCase() === value,
     );
-    if (!staff || staff.password !== password) {
+    if (!staff || !(await checkDemoPassword(staff, password))) {
       throw new Error('Invalid email/phone or password.');
     }
     const user: Partial<DemoStaff> = { ...staff };
@@ -724,8 +755,9 @@ export const demoApi = {
     if (!normalizedEmail || !normalizedEmail.includes('@')) {
       throw new Error('Please enter a valid email address.');
     }
-    if (String(password ?? '').length < 8) {
-      throw new Error('Password must be at least 8 characters.');
+    const pw = String(password ?? '');
+    if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) {
+      throw new Error('Password must be at least 10 characters and contain letters and numbers.');
     }
     if (db.parentAccounts.some((account) => account.email.toLowerCase() === normalizedEmail)) {
       throw new Error('An account with that email already exists.');
@@ -738,7 +770,7 @@ export const demoApi = {
       role: 'Parent',
       sharedCaregivers: '',
       createdAt: new Date().toISOString(),
-      password,
+      password: await hashDemoPassword(password),
     };
     db.parentAccounts.push(account);
     commit(db);
@@ -751,7 +783,7 @@ export const demoApi = {
     const account = db.parentAccounts.find(
       (candidate) => candidate.email.toLowerCase() === normalizedEmail,
     );
-    if (!account || account.password !== password) {
+    if (!account || !(await checkDemoPassword(account, password))) {
       throw new Error('Invalid email or password.');
     }
     return { account: publicParent(account) };

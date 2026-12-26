@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { connectModule, scanForModule } from '../ble/diaperSensor';
 import { BLE_CONFIG } from '../ble/config';
-import { api } from '../api/client';
+import { api, signOutSession } from '../api/client';
 import type {
   AlertItem,
   Baby,
@@ -237,6 +237,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutStaff = () => {
+    void signOutSession('staff');
     setStaffUser(null);
     setBabies([]);
     setDiapers([]);
@@ -281,6 +282,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutParent = () => {
+    void signOutSession('parent');
     setParentAccount(null);
     setParentBabies([]);
     setDiaperLogs([]);
@@ -373,6 +375,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     await stopLiveSensor(babyId);
     try {
       const { deviceId, name } = await scanForModule();
+      // Only the module already paired with this baby is accepted: a look-alike
+      // device advertising the same name prefix is refused.
+      const baby = parentBabies.find((b) => b.id === babyId);
+      const bondKey = `cini:ble:device:${babyId}`;
+      const bonded = (() => { try { return localStorage.getItem(bondKey); } catch { return null; } })();
+      if (baby?.sensorId && baby.sensorId !== name.toUpperCase()) {
+        throw new Error(`This is not the module paired with ${baby.name} (${baby.sensorId}). Remove that module first to use another one.`);
+      }
+      if (bonded && bonded !== deviceId && baby?.sensorId) {
+        throw new Error(`This device is not the one paired with ${baby.name}. Remove the module and pair it again if it was replaced.`);
+      }
+      try { localStorage.setItem(bondKey, deviceId); } catch { /* storage unavailable */ }
       setLiveSensors((prev) => ({ ...prev, [babyId]: { mode: 'connecting', moisturePct: 0, updatedAt: Date.now() } }));
       const stop = await connectModule(
         deviceId,

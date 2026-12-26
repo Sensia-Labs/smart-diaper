@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { api } from '../../api/client';
+import { api, signOutSession } from '../../api/client';
 import type { AdminOverview, AdminStaffRow, NewStaffInput } from '../../types/cini';
 import { loadAdmin, saveAdmin } from './adminSession';
 import './admin.css';
@@ -48,7 +48,7 @@ export function AdminConsole() {
 
   if (!admin) return <Navigate to="/admin/sign-in" replace />;
 
-  const signOut = () => { saveAdmin(null); navigate('/admin/sign-in'); };
+  const signOut = () => { saveAdmin(null); void signOutSession('admin'); navigate('/admin/sign-in'); };
   const unassigned = data?.babies.filter((b) => b.authorizedStaffIds.length === 0) ?? [];
   const activeAlerts = data?.babies.reduce((n, b) => n + b.activeAlerts, 0) ?? 0;
 
@@ -218,7 +218,7 @@ function AddStaff({ adminId, onDone, onCancel }: FormProps) {
       <label>Work email<input type="email" value={form.email} onChange={set('email')} required /></label>
       <label>Phone (optional)<input value={form.phone} onChange={set('phone')} /></label>
       <label>Role<input value={form.role} onChange={set('role')} /></label>
-      <label>Temporary password<input type="text" value={form.password} onChange={set('password')} minLength={8} required placeholder="At least 8 characters" /></label>
+      <label>Temporary password<input type="text" value={form.password} onChange={set('password')} minLength={10} required placeholder="10+ characters, letters and numbers" /></label>
       {error && <p className="adm-error" role="alert">{error}</p>}
       <div className="adm-row">
         <button type="button" className="adm-btn adm-btn--line" onClick={onCancel}>Cancel</button>

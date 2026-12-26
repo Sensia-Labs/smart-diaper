@@ -177,8 +177,8 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (signupPassword.length < 8) {
-      setError('Password must be at least 8 characters.');
+    if (signupPassword.length < 10 || !/[A-Za-z]/.test(signupPassword) || !/[0-9]/.test(signupPassword)) {
+      setError('Password must be at least 10 characters and contain letters and numbers.');
       return;
     }
     if (signupPassword !== confirm) {
@@ -387,7 +387,7 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
             label="Password"
             value={signupPassword}
             onChange={setSignupPassword}
-            placeholder="At least 8 characters"
+            placeholder="10+ characters, letters and numbers"
             autoComplete="new-password"
           />
 
