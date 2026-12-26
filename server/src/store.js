@@ -7,7 +7,8 @@
 // camelCase objects. Every row leaving this module goes through one of the
 // `to*` mappers below so the API contract matches the frontend types exactly.
 // ---------------------------------------------------------------------------
-import { hashPassword, verifyPassword, makeId } from './auth.js';
+import { hashPasswordAsync, verifyPasswordAsync, verifyDummy, makeId, newSessionToken, hashToken, passwordProblem } from './auth.js';
+import { cleanText, cleanEmail } from './security.js';
 
 function hms() {
   return new Date().toTimeString().slice(0, 8); // HH:MM:SS
@@ -154,10 +155,12 @@ export function createStore(pool) {
 
   // Ownership checks: a caller may only write to a baby they can see.
   async function assertStaffBaby(staffId, babyId) {
+    if (!staffId) throw new HttpError(401, 'Sign in required.');
     const { rowCount } = await pool.query('SELECT 1 FROM baby_staff WHERE staff_id=$1 AND baby_id=$2', [staffId, babyId]);
     if (!rowCount) throw new HttpError(403, 'You are not authorized for this baby.');
   }
   async function assertParentBaby(accountId, babyId) {
+    if (!accountId) throw new HttpError(401, 'Sign in required.');
     const { rowCount } = await pool.query('SELECT 1 FROM parent_babies WHERE account_id=$1 AND id=$2', [accountId, babyId]);
     if (!rowCount) throw new HttpError(403, 'This baby does not belong to your account.');
   }
@@ -171,16 +174,17 @@ export function createStore(pool) {
       [id],
     );
     const u = rows[0];
-    if (!u || !verifyPassword(password, u.password_salt, u.password_hash)) return null;
+    if (!u) return verifyDummy(password).then(() => null);
+    if (!(await verifyPasswordAsync(password, u.password_salt, u.password_hash))) return null;
     return toStaffUser(u);
   }
 
   async function signUpParent({ name, email, password }) {
-    const normalizedEmail = String(email ?? '').trim().toLowerCase();
-    const safeName = String(name ?? '').trim();
-    if (!safeName) throw new HttpError(400, 'Please enter your name.');
-    if (!normalizedEmail.includes('@')) throw new HttpError(400, 'Please enter a valid email address.');
-    const { salt, hash } = hashPassword(password);
+    const normalizedEmail = cleanEmail(email);
+    const safeName = cleanText(name, { field: 'Your name', max: 80, required: true });
+    const weak = passwordProblem(password);
+    if (weak) throw new HttpError(400, weak);
+    const { salt, hash } = await hashPasswordAsync(password);
     const id = makeId('parent');
     try {
       await pool.query(
@@ -189,7 +193,8 @@ export function createStore(pool) {
         [id, safeName, normalizedEmail, hash, salt],
       );
     } catch (e) {
-      if (e.code === '23505') throw new HttpError(409, 'An account with that email already exists.');
+      // Same wording as other refusals, so sign-up can't be used to test which emails exist.
+      if (e.code === '23505') throw new HttpError(400, 'We could not create an account with these details. If you already have one, sign in instead.');
       throw e;
     }
     return { id, name: safeName, email: normalizedEmail, phone: '', role: 'Parent', sharedCaregivers: '', createdAt: new Date().toISOString() };
@@ -199,7 +204,8 @@ export function createStore(pool) {
     if (!email || !password) return null;
     const { rows } = await pool.query('SELECT * FROM parent_accounts WHERE lower(email) = lower($1)', [String(email).trim()]);
     const u = rows[0];
-    if (!u || !verifyPassword(password, u.password_salt, u.password_hash)) return null;
+    if (!u) return verifyDummy(password).then(() => null);
+    if (!(await verifyPasswordAsync(password, u.password_salt, u.password_hash))) return null;
     return toParentAccount(u);
   }
 
@@ -208,7 +214,8 @@ export function createStore(pool) {
     if (!email || !password) return null;
     const { rows } = await pool.query('SELECT * FROM admin_users WHERE lower(email) = lower($1)', [String(email).trim()]);
     const a = rows[0];
-    if (!a || !verifyPassword(password, a.password_salt, a.password_hash)) return null;
+    if (!a) return verifyDummy(password).then(() => null);
+    if (!(await verifyPasswordAsync(password, a.password_salt, a.password_hash))) return null;
     return { id: a.id, name: a.name, email: a.email };
   }
 
@@ -246,11 +253,13 @@ export function createStore(pool) {
 
   async function adminCreateStaff(adminId, { name, email, phone, role, password }) {
     await assertAdmin(adminId);
-    const safeEmail = String(email ?? '').trim().toLowerCase();
-    if (!String(name ?? '').trim()) throw new HttpError(400, 'Enter the staff member’s name.');
-    if (!safeEmail.includes('@')) throw new HttpError(400, 'Enter a valid email address.');
-    if (String(password ?? '').length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');
-    const { salt, hash } = hashPassword(password);
+    const safeEmail = cleanEmail(email);
+    name = cleanText(name, { field: 'Name', max: 80, required: true });
+    phone = cleanText(phone, { max: 30 });
+    role = cleanText(role, { max: 60 });
+    const weak = passwordProblem(password);
+    if (weak) throw new HttpError(400, weak);
+    const { salt, hash } = await hashPasswordAsync(password);
     try {
       await pool.query(
         'INSERT INTO staff_users (id, name, email, phone, role, password_hash, password_salt) VALUES ($1,$2,$3,$4,$5,$6,$7)',
@@ -295,6 +304,7 @@ export function createStore(pool) {
   async function adminCreateBaby(adminId, { id, weeks, days }) {
     await assertAdmin(adminId);
     const babyId = String(id ?? '').trim().toUpperCase();
+    if (babyId && !/^[A-Z0-9-]{3,40}$/.test(babyId)) throw new HttpError(400, 'Baby IDs use letters, numbers and dashes only.');
     const w = Number(weeks);
     const d = Number(days);
     if (!babyId) throw new HttpError(400, 'Enter a baby ID, for example NICU-B12-450.');
@@ -366,7 +376,7 @@ export function createStore(pool) {
   async function acknowledgeAlert(id, by, staffId) {
     const { rows } = await pool.query('SELECT baby_id FROM alerts WHERE id=$1', [id]);
     if (!rows[0]) return null;
-    if (staffId) await assertStaffBaby(staffId, rows[0].baby_id);
+    await assertStaffBaby(staffId, rows[0].baby_id);
     const updated = await pool.query(
       'UPDATE alerts SET acknowledged_by=$1, acknowledged_at=$2 WHERE id=$3 RETURNING *',
       [by || 'Clinical Staff', hms(), id],
@@ -379,9 +389,9 @@ export function createStore(pool) {
     if (!diaperChanged && !diaperChecked && !skinInspected) {
       throw new HttpError(400, 'Select at least one completed care action.');
     }
-    if (staffId) await assertStaffBaby(staffId, babyId);
+    await assertStaffBaby(staffId, babyId);
     const savedAt = hms();
-    const by = savedBy || 'Clinical Staff';
+    const by = cleanText(savedBy, { max: 80 }) || 'Clinical Staff';
     const id = makeId('care');
     const client = await pool.connect();
     try {
@@ -418,7 +428,7 @@ export function createStore(pool) {
     if (deviceType !== 'diaper' && deviceType !== 'garment') {
       throw new HttpError(400, "deviceType must be 'diaper' or 'garment'.");
     }
-    if (staffId) await assertStaffBaby(staffId, babyId);
+    await assertStaffBaby(staffId, babyId);
     const now = hms();
     const table = deviceType === 'diaper' ? 'diaper_devices' : 'garment_devices';
 
@@ -464,8 +474,8 @@ export function createStore(pool) {
     const exists = await pool.query('SELECT 1 FROM parent_accounts WHERE id=$1', [accountId]);
     if (!exists.rowCount) throw new HttpError(404, 'Account not found.');
     const id = makeId('baby');
-    const safeName = String(name ?? '').trim() || 'Baby';
-    const label = String(birthDateLabel ?? '').trim();
+    const safeName = cleanText(name, { max: 60 }) || 'Baby';
+    const label = cleanText(birthDateLabel, { max: 60 });
     const { rows } = await pool.query(
       `INSERT INTO parent_babies (id, account_id, name, age_months, age_subtitle, birth_date_label)
        VALUES ($1,$2,$3,0,$4,$5) RETURNING *`,
@@ -476,7 +486,7 @@ export function createStore(pool) {
 
   async function setParentSensor({ accountId, babyId, connected, sensorId }) {
     await assertParentBaby(accountId, babyId);
-    const id = connected ? String(sensorId ?? '').trim().toUpperCase().slice(0, 40) : '';
+    const id = connected ? String(sensorId ?? '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40) : '';
     const { rows } = await pool.query(
       `UPDATE parent_babies SET diaper_connected=$2, diaper_battery_pct=$3, sensor_id=$4 WHERE id=$1 RETURNING *`,
       [babyId, !!connected, connected ? 92 : 0, id],
@@ -487,12 +497,12 @@ export function createStore(pool) {
   async function logDiaperChange({ accountId, babyId, type, timeLabel, skinChecked, notes, loggedBy = 'Logged by you' }) {
     if (!babyId) throw new HttpError(400, 'babyId is required.');
     if (!['Wet', 'Dirty', 'Both'].includes(type)) throw new HttpError(400, "type must be 'Wet', 'Dirty' or 'Both'.");
-    if (accountId) await assertParentBaby(accountId, babyId);
+    await assertParentBaby(accountId, babyId);
     const label = String(timeLabel ?? '').trim().slice(0, 40) || hm12();
     // Back-filled entries from yesterday go in the journal but not in today's totals.
     const earlier = label.startsWith('Yesterday');
     const at = earlier ? `yesterday at ${label.slice('Yesterday, '.length)}` : `at ${label}`;
-    const cleanNotes = typeof notes === 'string' && notes.trim() ? notes.trim() : null;
+    const cleanNotes = cleanText(notes, { max: 500 }) || null;
     const id = makeId('dl');
     const client = await pool.connect();
     try {
@@ -530,17 +540,17 @@ export function createStore(pool) {
   async function logFeedOrSleep({ accountId, babyId, kind, detail, amountMl, timeLabel }) {
     if (!babyId) throw new HttpError(400, 'babyId is required.');
     if (kind !== 'feed' && kind !== 'sleep') throw new HttpError(400, "kind must be 'feed' or 'sleep'.");
-    if (accountId) await assertParentBaby(accountId, babyId);
+    await assertParentBaby(accountId, babyId);
     const now = String(timeLabel ?? '').trim().slice(0, 40) || hm12();
     const earlier = now.startsWith('Yesterday');
     if (kind === 'feed') {
       const ml = amountMl > 0 ? Math.round(amountMl) : 120;
       const id = makeId('fl');
-      await pool.query('INSERT INTO feed_logs (id, baby_id, time_label, amount_ml, method) VALUES ($1,$2,$3,$4,$5)', [id, babyId, now, ml, detail || 'Bottle feed']);
+      await pool.query('INSERT INTO feed_logs (id, baby_id, time_label, amount_ml, method) VALUES ($1,$2,$3,$4,$5)', [id, babyId, now, ml, cleanText(detail, { max: 60 }) || 'Bottle feed']);
       if (!earlier) await pool.query('UPDATE parent_babies SET feeds_today=feeds_today+1 WHERE id=$1', [babyId]);
-      return { id, babyId, timeLabel: now, amountMl: ml, method: detail || 'Bottle feed' };
+      return { id, babyId, timeLabel: now, amountMl: ml, method: cleanText(detail, { max: 60 }) || 'Bottle feed' };
     }
-    const duration = detail || '1h 30m';
+    const duration = cleanText(detail, { max: 20 }) || '1h 30m';
     const id = makeId('sl');
     await pool.query('INSERT INTO sleep_logs (id, baby_id, title, time_label, duration_label) VALUES ($1,$2,$3,$4,$5)', [id, babyId, 'Woke up from a nap', now, duration]);
     if (!earlier) {
@@ -574,15 +584,14 @@ export function createStore(pool) {
     const current = await pool.query('SELECT * FROM parent_accounts WHERE id=$1', [accountId]);
     const a = current.rows[0];
     if (!a) throw new HttpError(404, 'Account not found.');
-    const pick = (value, fallback) => (typeof value === 'string' ? value.trim() : fallback);
+    // The role is set by the system, never by the user.
     const next = {
-      name: pick(updates.name, a.name) || a.name,
-      email: pick(updates.email, a.email).toLowerCase() || a.email,
-      phone: pick(updates.phone, a.phone),
-      role: pick(updates.role, a.role) || a.role,
-      sharedCaregivers: pick(updates.sharedCaregivers, a.shared_caregivers),
+      name: typeof updates.name === 'string' ? cleanText(updates.name, { max: 80 }) || a.name : a.name,
+      email: typeof updates.email === 'string' ? cleanEmail(updates.email) : a.email,
+      phone: typeof updates.phone === 'string' ? cleanText(updates.phone, { max: 30 }) : a.phone,
+      role: a.role,
+      sharedCaregivers: typeof updates.sharedCaregivers === 'string' ? cleanText(updates.sharedCaregivers, { max: 600 }) : a.shared_caregivers,
     };
-    if (!next.email.includes('@')) throw new HttpError(400, 'Please enter a valid email address.');
     try {
       const { rows } = await pool.query(
         'UPDATE parent_accounts SET name=$1, email=$2, phone=$3, role=$4, shared_caregivers=$5 WHERE id=$6 RETURNING *',
@@ -595,7 +604,33 @@ export function createStore(pool) {
     }
   }
 
+  // ---- Sessions -------------------------------------------------------------
+  const SESSION_HOURS = { staff: 12, admin: 8, parent: 24 * 30 };
+  async function createSession(kind, userId) {
+    const { token, tokenHash } = newSessionToken();
+    await pool.query(
+      `INSERT INTO sessions (token_hash, kind, user_id, expires_at) VALUES ($1,$2,$3, now() + make_interval(hours => $4))`,
+      [tokenHash, kind, userId, SESSION_HOURS[kind]],
+    );
+    return token;
+  }
+  async function resolveSession(token) {
+    if (!token) return null;
+    const { rows } = await pool.query('SELECT kind, user_id FROM sessions WHERE token_hash=$1 AND expires_at > now()', [hashToken(token)]);
+    return rows[0] ? { kind: rows[0].kind, userId: rows[0].user_id } : null;
+  }
+  async function deleteSession(token) {
+    await pool.query('DELETE FROM sessions WHERE token_hash=$1', [hashToken(token)]);
+  }
+  async function purgeExpiredSessions() {
+    await pool.query('DELETE FROM sessions WHERE expires_at <= now()');
+  }
+
   return {
+    createSession,
+    resolveSession,
+    deleteSession,
+    purgeExpiredSessions,
     signInAdmin,
     adminOverview,
     adminCreateStaff,
