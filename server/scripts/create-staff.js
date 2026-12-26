@@ -15,7 +15,7 @@
 // ---------------------------------------------------------------------------
 import 'dotenv/config';
 import { createPool, canConnect } from '../src/db.js';
-import { hashPassword, makeId } from '../src/auth.js';
+import { hashPassword, makeId, passwordProblem } from '../src/auth.js';
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -54,6 +54,10 @@ if (existing.rowCount) {
   process.exit(1);
 }
 
+if (passwordProblem(password)) {
+  console.error(passwordProblem(password));
+  process.exit(1);
+}
 const { salt, hash } = hashPassword(password);
 const staffId = makeId('staff');
 await pool.query(
