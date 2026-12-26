@@ -78,6 +78,7 @@ export function ParentDevicesScreen() {
 
   const remove = async (id: string, name: string) => {
     await stopLiveSensor(id);
+    try { localStorage.removeItem(`cini:ble:device:${id}`); } catch { /* storage unavailable */ }
     setBusyId(id);
     setMessage(null);
     const ok = await setParentSensor(id, false);
