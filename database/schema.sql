@@ -124,8 +124,6 @@ CREATE TABLE IF NOT EXISTS parent_accounts (
   password_salt     TEXT NOT NULL,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-ALTER TABLE parent_babies ADD COLUMN IF NOT EXISTS sensor_id TEXT NOT NULL DEFAULT '';
-ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 CREATE TABLE IF NOT EXISTS parent_babies (
   id                    TEXT PRIMARY KEY,
@@ -210,3 +208,17 @@ CREATE INDEX IF NOT EXISTS idx_notifications_baby    ON parent_notifications(bab
 CREATE INDEX IF NOT EXISTS idx_parent_babies_account ON parent_babies(account_id);
 
 COMMIT;
+
+-- Sign-in sessions. Only the SHA-256 of each token is stored.
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash  TEXT PRIMARY KEY,
+  kind        TEXT NOT NULL CHECK (kind IN ('staff', 'parent', 'admin')),
+  user_id     TEXT NOT NULL,
+  expires_at  TIMESTAMPTZ NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (kind, user_id);
+
+-- Upgrades for databases created before these columns existed (safe to re-run).
+ALTER TABLE parent_babies ADD COLUMN IF NOT EXISTS sensor_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
