@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { ParentShell } from './ParentShell';
+import { BLE_CONFIG, bleConfigured } from '../../ble/config';
 
 const MODULE_ID = /^[A-Z0-9][A-Z0-9-]{3,39}$/;
 
 /** Connected devices: add a diaper module (by its printed ID) to a baby, or remove it. */
 export function ParentDevicesScreen() {
   const navigate = useNavigate();
-  const { parentBabies, setParentSensor } = useAppState();
+  const { parentBabies, setParentSensor, liveSensors, connectLiveSensor, simulateLiveSensor, stopLiveSensor } = useAppState();
   const free = parentBabies.filter((b) => !b.diaperConnected);
 
   const [adding, setAdding] = useState(false);
@@ -56,7 +57,27 @@ export function ParentDevicesScreen() {
     }
   };
 
+  const scanAndPair = async () => {
+    const baby = parentBabies.find((b) => b.id === babyId);
+    if (!baby) { setError('Choose which baby this module is for.'); return; }
+    setError(null);
+    setBusyId(baby.id);
+    const res = await connectLiveSensor(baby.id);
+    setBusyId(null);
+    if (res.ok) { setAdding(false); setMessage(`Module paired with ${baby.name} over Bluetooth. Live alerts are on.`); }
+    else setError(res.error ?? 'Could not connect to the module.');
+  };
+
+  const goLive = async (id: string, name: string) => {
+    setMessage(null);
+    setBusyId(id);
+    const res = await connectLiveSensor(id);
+    setBusyId(null);
+    setMessage(res.ok ? `Connected to ${name}’s module. You’ll get an alert as soon as the diaper is wet.` : res.error ?? 'Could not connect.');
+  };
+
   const remove = async (id: string, name: string) => {
+    await stopLiveSensor(id);
     setBusyId(id);
     setMessage(null);
     const ok = await setParentSensor(id, false);
@@ -105,7 +126,7 @@ export function ParentDevicesScreen() {
                         : 'No module added'}
                   </span>
                 </span>
-                {baby.diaperConnected && (
+                {baby.diaperConnected && !liveSensors[baby.id] && (
                   <button
                     type="button"
                     className="parent-section-link"
@@ -117,6 +138,38 @@ export function ParentDevicesScreen() {
                   </button>
                 )}
               </div>
+              {baby.diaperConnected && (() => {
+                const live = liveSensors[baby.id];
+                const wet = !!live && live.moisturePct >= BLE_CONFIG.threshold;
+                return (
+                  <div style={{ padding: '0 18px 18px', display: 'grid', gap: 12 }}>
+                    {live ? (
+                      <>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: live.mode === 'connecting' ? '#e0a400' : '#2fbf71' }} />
+                            {live.mode === 'connecting' ? 'Connecting…' : live.mode === 'simulated' ? 'Live · simulation' : 'Live · Bluetooth'}
+                          </span>
+                          <span style={{ color: wet ? '#b4441c' : '#101117' }}>{wet ? 'Wet' : 'Dry'} · {live.moisturePct}%</span>
+                        </div>
+                        <div role="meter" aria-label="Moisture" aria-valuemin={0} aria-valuemax={100} aria-valuenow={live.moisturePct}
+                          style={{ height: 10, borderRadius: 999, background: '#f0f1f4', overflow: 'hidden', position: 'relative' }}>
+                          <div style={{ width: `${live.moisturePct}%`, height: '100%', borderRadius: 999, background: wet ? '#f08a5d' : '#cdee3d', transition: 'width .6s ease' }} />
+                          <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: `${BLE_CONFIG.threshold}%`, width: 2, background: '#101117', opacity: 0.35 }} />
+                        </div>
+                        <PillButton variant="parent-outline" onClick={() => stopLiveSensor(baby.id)}>Stop live alerts</PillButton>
+                      </>
+                    ) : (
+                      <>
+                        <PillButton variant="parent-lime" disabled={busyId === baby.id} onClick={() => goLive(baby.id, baby.name)}>
+                          {busyId === baby.id ? 'Connecting…' : 'Connect via Bluetooth'}
+                        </PillButton>
+                        <PillButton variant="parent-outline" onClick={() => simulateLiveSensor(baby.id)}>Simulate a wet diaper</PillButton>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
             </Card>
           ))}
 
@@ -163,8 +216,16 @@ export function ParentDevicesScreen() {
                   </div>
                 </div>
                 {error && <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>}
-                <PillButton type="submit" variant="parent-lime" disabled={busyId !== null}>
-                  {busyId ? 'Pairing…' : 'Pair module'}
+                <PillButton type="button" variant="parent-lime" disabled={busyId !== null} onClick={scanAndPair}>
+                  {busyId ? 'Searching…' : 'Scan with Bluetooth'}
+                </PillButton>
+                {!bleConfigured() && (
+                  <span style={{ fontSize: 12.5, color: '#70727a' }}>
+                    Bluetooth scanning needs the module’s IDs in the app settings. Until then, pair by module ID below.
+                  </span>
+                )}
+                <PillButton type="submit" variant="parent-outline" disabled={busyId !== null}>
+                  {busyId ? 'Pairing…' : 'Pair by module ID'}
                 </PillButton>
                 <PillButton type="button" variant="parent-outline" onClick={() => setAdding(false)}>Cancel</PillButton>
               </form>
