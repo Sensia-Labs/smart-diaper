@@ -96,6 +96,19 @@ export function createApiRouter(store) {
   router.get('/admin/overview', admin, wrap(async (req, res) => {
     res.json(await store.adminOverview(req.auth.userId));
   }));
+  router.put('/admin/parents/:id/verified', admin, wrap(async (req, res) => {
+    res.json(await store.adminSetParentVerified(req.auth.userId, req.params.id, req.body?.verified === true));
+  }));
+  router.get('/admin/me', admin, wrap(async (req, res) => {
+    res.json(await store.adminProfile(req.auth.userId));
+  }));
+  router.put('/admin/me', admin, wrap(async (req, res) => {
+    const { name, location } = req.body ?? {};
+    res.json(await store.adminUpdateProfile(req.auth.userId, { name, location }));
+  }));
+  router.get('/admin/records', admin, wrap(async (req, res) => {
+    res.json(await store.adminBabyRecords(req.auth.userId));
+  }));
   router.post('/admin/staff', admin, wrap(async (req, res) => {
     const { name, email, phone, role, password } = req.body ?? {};
     res.status(201).json(await store.adminCreateStaff(req.auth.userId, { name, email, phone, role, password }));

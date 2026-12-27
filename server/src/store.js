@@ -219,6 +219,37 @@ export function createStore(pool) {
     return { id: a.id, name: a.name, email: a.email };
   }
 
+  async function adminSetParentVerified(adminId, accountId, verified) {
+    await assertAdmin(adminId);
+    const { rowCount } = await pool.query(
+      verified
+        ? 'UPDATE parent_accounts SET verified_at = now(), verified_by = $2 WHERE id = $1'
+        : 'UPDATE parent_accounts SET verified_at = NULL, verified_by = NULL WHERE id = $1',
+      verified ? [accountId, adminId] : [accountId],
+    );
+    if (!rowCount) throw new HttpError(404, 'Parent account not found.');
+    return { ok: true };
+  }
+
+  async function adminProfile(adminId) {
+    const { rows } = await pool.query('SELECT id, name, email, location, created_at, last_sign_in_at FROM admin_users WHERE id=$1', [adminId ?? '']);
+    const a = rows[0];
+    if (!a) throw new HttpError(401, 'Admin session expired. Sign in again.');
+    return {
+      id: a.id, name: a.name, email: a.email, location: a.location,
+      createdAt: new Date(a.created_at).toISOString(),
+      lastSignInAt: a.last_sign_in_at ? new Date(a.last_sign_in_at).toISOString() : null,
+    };
+  }
+
+  async function adminUpdateProfile(adminId, { name, location } = {}) {
+    await assertAdmin(adminId);
+    const cleanName = cleanText(name, { field: 'Name', max: 80, required: true });
+    const cleanLocation = cleanText(location, { max: 120 });
+    await pool.query('UPDATE admin_users SET name=$2, location=$3 WHERE id=$1', [adminId, cleanName, cleanLocation]);
+    return adminProfile(adminId);
+  }
+
   async function assertAdmin(adminId) {
     const { rowCount } = await pool.query('SELECT 1 FROM admin_users WHERE id=$1', [adminId ?? '']);
     if (!rowCount) throw new HttpError(401, 'Admin session expired. Sign in again.');
@@ -226,7 +257,7 @@ export function createStore(pool) {
 
   async function adminOverview(adminId) {
     await assertAdmin(adminId);
-    const [staff, babies, parents] = await Promise.all([
+    const [staff, babies, parents, pbabies] = await Promise.all([
       pool.query(`SELECT s.*, COALESCE((SELECT array_agg(baby_id ORDER BY baby_id) FROM baby_staff WHERE staff_id = s.id), '{}') AS baby_ids
                   FROM staff_users s ORDER BY s.name`),
       pool.query(`SELECT b.id, b.gestational_weeks, b.gestational_days,
@@ -234,11 +265,14 @@ export function createStore(pool) {
                          d.id AS diaper_id, d.connected AS diaper_connected,
                          (SELECT count(*) FROM alerts a WHERE a.baby_id = b.id AND a.status = 'active')::int AS active_alerts
                   FROM babies b LEFT JOIN diaper_devices d ON d.baby_id = b.id ORDER BY b.id`),
-      pool.query(`SELECT p.id, p.name, p.email, (SELECT count(*) FROM parent_babies pb WHERE pb.account_id = p.id)::int AS baby_count
+      pool.query(`SELECT p.id, p.name, p.email, p.phone, p.shared_caregivers, p.created_at, p.last_sign_in_at, p.verified_at,
+                         (SELECT count(*) FROM parent_babies pb WHERE pb.account_id = p.id)::int AS baby_count
                   FROM parent_accounts p ORDER BY p.name`),
+      pool.query(`SELECT id, account_id, name, birth_date_label, age_subtitle, diaper_connected, sensor_id FROM parent_babies ORDER BY name`),
     ]);
+    const iso = (v) => (v ? new Date(v).toISOString() : null);
     return {
-      staff: staff.rows.map((r) => ({ ...toStaffUser(r), babyIds: r.baby_ids })),
+      staff: staff.rows.map((r) => ({ ...toStaffUser(r), babyIds: r.baby_ids, createdAt: iso(r.created_at), lastSignInAt: iso(r.last_sign_in_at) })),
       babies: babies.rows.map((r) => ({
         id: r.id,
         gestationalAge: { weeks: r.gestational_weeks, days: r.gestational_days },
@@ -247,8 +281,37 @@ export function createStore(pool) {
         diaperConnected: r.diaper_id ? r.diaper_connected : null,
         activeAlerts: r.active_alerts,
       })),
-      parents: parents.rows.map((r) => ({ id: r.id, name: r.name, email: r.email, babyCount: r.baby_count })),
+      parents: parents.rows.map((r) => ({
+        id: r.id, name: r.name, email: r.email, phone: r.phone, babyCount: r.baby_count,
+        sharedCaregivers: r.shared_caregivers, createdAt: iso(r.created_at), lastSignInAt: iso(r.last_sign_in_at),
+        verifiedAt: iso(r.verified_at),
+        babies: pbabies.rows.filter((b) => b.account_id === r.id).map((b) => ({
+          id: b.id, name: b.name, birthDateLabel: b.birth_date_label, ageSubtitle: b.age_subtitle,
+          diaperConnected: b.diaper_connected, sensorId: b.sensor_id || undefined,
+        })),
+      })),
     };
+  }
+
+  async function adminBabyRecords(adminId) {
+    await assertAdmin(adminId);
+    const [babies, staff, diapers, garments, alerts, care] = await Promise.all([
+      pool.query('SELECT * FROM babies ORDER BY id'),
+      pool.query('SELECT baby_id, staff_id FROM baby_staff ORDER BY staff_id'),
+      pool.query('SELECT * FROM diaper_devices'),
+      pool.query('SELECT * FROM garment_devices'),
+      pool.query('SELECT * FROM alerts ORDER BY created_at DESC, raised_at DESC'),
+      pool.query('SELECT * FROM care_records ORDER BY created_at DESC'),
+    ]);
+    return babies.rows.map((b) => ({
+      id: b.id,
+      gestationalAge: { weeks: b.gestational_weeks, days: b.gestational_days },
+      authorizedStaffIds: staff.rows.filter((r) => r.baby_id === b.id).map((r) => r.staff_id),
+      diaper: diapers.rows.filter((d) => d.baby_id === b.id).map(toDiaperDevice)[0] ?? null,
+      garment: garments.rows.filter((g) => g.baby_id === b.id).map(toGarmentDevice)[0] ?? null,
+      alerts: alerts.rows.filter((a) => a.baby_id === b.id).map(toAlert),
+      careRecords: care.rows.filter((r) => r.baby_id === b.id).map(toCareRecord),
+    }));
   }
 
   async function adminCreateStaff(adminId, { name, email, phone, role, password }) {
@@ -612,6 +675,8 @@ export function createStore(pool) {
       `INSERT INTO sessions (token_hash, kind, user_id, expires_at) VALUES ($1,$2,$3, now() + make_interval(hours => $4))`,
       [tokenHash, kind, userId, SESSION_HOURS[kind]],
     );
+    const table = { staff: 'staff_users', parent: 'parent_accounts', admin: 'admin_users' }[kind];
+    await pool.query(`UPDATE ${table} SET last_sign_in_at = now() WHERE id=$1`, [userId]);
     return token;
   }
   async function resolveSession(token) {
@@ -633,6 +698,10 @@ export function createStore(pool) {
     purgeExpiredSessions,
     signInAdmin,
     adminOverview,
+    adminProfile,
+    adminSetParentVerified,
+    adminUpdateProfile,
+    adminBabyRecords,
     adminCreateStaff,
     adminSetStaffBabies,
     adminDeleteStaff,

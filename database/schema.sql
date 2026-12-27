@@ -222,3 +222,11 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (kind, user_id);
 -- Upgrades for databases created before these columns existed (safe to re-run).
 ALTER TABLE parent_babies ADD COLUMN IF NOT EXISTS sensor_id TEXT NOT NULL DEFAULT '';
 ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS location TEXT NOT NULL DEFAULT '';
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS last_sign_in_at TIMESTAMPTZ;
+ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS last_sign_in_at TIMESTAMPTZ;
+ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS last_sign_in_at TIMESTAMPTZ;
+-- Parents sign themselves up, so they start unverified until an admin checks them.
+ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
+ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS verified_by TEXT;

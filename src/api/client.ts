@@ -17,6 +17,8 @@ import type {
   SleepLog,
   StaffUser,
   AdminOverview,
+  AdminProfile,
+  BabyRecord,
   AdminUser,
   NewStaffInput,
 } from '../types/cini';
@@ -79,7 +81,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep default message */
     }
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: res.status });
   }
   return (await res.json()) as T;
 }
@@ -111,6 +113,12 @@ const liveApi = {
   },
   fetchAdminOverview: (adminId: string) =>
     request<AdminOverview>(`/admin/overview?adminId=${encodeURIComponent(adminId)}`),
+  fetchBabyRecords: (_adminId: string) => request<BabyRecord[]>('/admin/records'),
+  fetchAdminProfile: (_adminId: string) => request<AdminProfile>('/admin/me'),
+  updateAdminProfile: (_adminId: string, input: { name: string; location: string }) =>
+    request<AdminProfile>('/admin/me', { method: 'PUT', body: JSON.stringify(input) }),
+  adminSetParentVerified: (_adminId: string, accountId: string, verified: boolean) =>
+    request<{ ok: boolean }>(`/admin/parents/${encodeURIComponent(accountId)}/verified`, { method: 'PUT', body: JSON.stringify({ verified }) }),
   adminCreateStaff: (adminId: string, input: NewStaffInput) =>
     request<{ ok: boolean }>('/admin/staff', { method: 'POST', body: JSON.stringify({ adminId, ...input }) }),
   adminSetStaffBabies: (adminId: string, staffId: string, babyIds: string[]) =>
