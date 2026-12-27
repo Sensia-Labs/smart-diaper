@@ -10,10 +10,6 @@ import { DevicesPairingScreen } from './apps/staff/DevicesPairingScreen';
 import { CareHistoryScreen } from './apps/staff/CareHistoryScreen';
 import { ParentSplashScreen } from './apps/parent/ParentSplashScreen';
 import {
-  ParentOnboardingOneScreen,
-  ParentOnboardingTwoScreen,
-} from './apps/parent/ParentOnboardingScreens';
-import {
   ParentCreateAccountScreen,
   ParentSignInScreen,
 } from './apps/parent/ParentAuthScreens';
@@ -119,8 +115,8 @@ function AppShell() {
 
           {/* Parent App (P01-P12) */}
           <Route path="/parent/splash" element={<ParentSplashScreen />} />
-          <Route path="/parent/onboarding-1" element={<ParentOnboardingOneScreen />} />
-          <Route path="/parent/onboarding-2" element={<ParentOnboardingTwoScreen />} />
+          <Route path="/parent/onboarding-1" element={<Navigate to="/parent/sign-in" replace />} />
+          <Route path="/parent/onboarding-2" element={<Navigate to="/parent/sign-in" replace />} />
           <Route path="/parent/sign-in" element={<AuthFrame role="parent"><ParentSignInScreen /></AuthFrame>} />
           <Route path="/parent/create-account" element={<AuthFrame role="parent"><ParentCreateAccountScreen /></AuthFrame>} />
           <Route
