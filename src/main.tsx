@@ -9,3 +9,10 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
+
+// Offline app shell (production web build only; the dev server and the
+// native apps load files differently).
+const secure = location.protocol === 'https:' || location.hostname === 'localhost';
+if (import.meta.env.PROD && secure && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { void navigator.serviceWorker.register('/sw.js'); });
+}
