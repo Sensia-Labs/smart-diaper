@@ -21,7 +21,6 @@ import { ParentHomeScreen } from './apps/parent/ParentHomeScreen';
 import { ParentDiaperCareScreen } from './apps/parent/ParentDiaperCareScreen';
 import { LogDiaperChangeScreen } from './apps/parent/LogDiaperChangeScreen';
 import { ParentNotificationsScreen } from './apps/parent/ParentNotificationsScreen';
-import { ParentDevicesScreen } from './apps/parent/ParentDevicesScreen';
 import { ParentCaregiversScreen } from './apps/parent/ParentCaregiversScreen';
 import { CareJournalScreen } from './apps/parent/CareJournalScreen';
 import {
@@ -38,7 +37,7 @@ import { useIsDesktop } from './hooks/useIsDesktop';
 
 // Screens that have a desktop layout (sidebar + wide content). Sign-in, onboarding
 // and single-form screens stay as a centered phone-width card on desktop.
-const WIDE_ROUTES = /^\/(staff\/(sign-in|babies|dashboard|timeline|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile|devices|caregivers)|admin|admin\/sign-in)$/;
+const WIDE_ROUTES = /^\/(staff\/(sign-in|babies|dashboard|timeline|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile|caregivers)|admin|admin\/sign-in)$/;
 
 function RequireStaff({ children }: { children: React.ReactNode }) {
   const { staffUser } = useAppState();
@@ -179,14 +178,8 @@ function AppShell() {
               </RequireParent>
             }
           />
-          <Route
-            path="/parent/devices"
-            element={
-              <RequireParent>
-                <ParentDevicesScreen />
-              </RequireParent>
-            }
-          />
+          {/* Devices now live in the profile, one card per child */}
+          <Route path="/parent/devices" element={<Navigate to="/parent/profile" replace />} />
           <Route
             path="/parent/edit-profile"
             element={

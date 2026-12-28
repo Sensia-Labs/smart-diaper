@@ -124,7 +124,6 @@ CREATE TABLE IF NOT EXISTS parent_accounts (
   password_salt     TEXT NOT NULL,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-ALTER TABLE parent_babies ADD COLUMN IF NOT EXISTS sensor_id TEXT NOT NULL DEFAULT '';
 ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 CREATE TABLE IF NOT EXISTS parent_babies (
@@ -144,6 +143,7 @@ CREATE TABLE IF NOT EXISTS parent_babies (
   feeds_today           INTEGER NOT NULL DEFAULT 0,
   sleep_today_label     TEXT NOT NULL DEFAULT ''
 );
+ALTER TABLE parent_babies ADD COLUMN IF NOT EXISTS sensor_id TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS diaper_logs (
   id           TEXT PRIMARY KEY,

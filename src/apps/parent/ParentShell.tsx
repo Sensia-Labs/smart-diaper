@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { TabBar, type TabItem } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
+import { BabyStatus } from './BabyParts';
 import './parent.css';
 
 interface ParentShellProps {
@@ -13,8 +14,7 @@ interface ParentShellProps {
 export function ParentShell({ activeTab, children }: ParentShellProps) {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
-  const { parentAccount, parentBabies, selectedParentBabyId, selectParentBaby, unreadNotificationCount } =
-    useAppState();
+  const { parentAccount, parentBabies, unreadNotificationCount } = useAppState();
 
   const tabs: TabItem[] = [
     { id: 'home', label: 'Home', activeIconSrc: '/assets/parent/tab-home-active.svg', idleIconSrc: '/assets/parent/tab-home-idle.svg', onSelect: () => navigate('/parent/home') },
@@ -57,23 +57,12 @@ export function ParentShell({ activeTab, children }: ParentShellProps) {
             <div className="desk-side__section">
               <p className="desk-side__label">Your babies</p>
               <ul className="desk-babies">
-                {parentBabies.map((b) => {
-                  const active = b.id === selectedParentBabyId;
-                  return (
-                    <li key={b.id}>
-                      <button
-                        type="button"
-                        className={`desk-baby ${active ? 'desk-baby--active' : ''}`}
-                        aria-current={active ? 'true' : undefined}
-                        onClick={() => selectParentBaby(b.id)}
-                      >
-                        <span className={`desk-baby__dot ${b.moistureDetected ? 'desk-baby__dot--alert' : ''}`} aria-hidden="true" />
-                        <span className="desk-baby__id desk-baby__id--name">{b.name}</span>
-                        <span className="desk-baby__meta">{b.moistureDetected ? 'Wet' : 'Dry'}</span>
-                      </button>
-                    </li>
-                  );
-                })}
+                {parentBabies.map((b) => (
+                  <li key={b.id} className="desk-baby desk-baby--static">
+                    <span className="desk-baby__id desk-baby__id--name">{b.name}</span>
+                    <span className="desk-baby__meta"><BabyStatus baby={b} /></span>
+                  </li>
+                ))}
               </ul>
             </div>
           )}

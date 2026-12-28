@@ -423,7 +423,7 @@ function createDatabase(): DemoDatabase {
         id: 'dl-demo-4',
         babyId: parentBabyId,
         type: 'Wet',
-        timeLabel: '11:50 PM',
+        timeLabel: 'Yesterday, 11:50 PM',
         skinChecked: false,
         loggedBy: 'Logged by you',
       },
@@ -901,9 +901,12 @@ export const demoApi = {
     const db = loadDb();
     const baby = db.parentBabies.find((b) => b.id === babyId && b.accountId === accountId);
     if (!baby) throw new Error('Baby not found.');
+    const id = connected ? String(sensorId ?? '').trim().toUpperCase().slice(0, 40) : '';
+    const owner = id && db.parentBabies.find((b) => b.accountId === accountId && b.id !== babyId && b.sensorId === id);
+    if (owner) throw new Error(`That module already belongs to ${owner.name}. Each child needs their own.`);
     baby.diaperConnected = connected;
     baby.diaperBatteryPct = connected ? 92 : 0;
-    baby.sensorId = connected ? String(sensorId ?? '').trim().toUpperCase().slice(0, 40) : '';
+    baby.sensorId = id;
     commit(db);
     return { baby: publicBaby(baby) };
   },

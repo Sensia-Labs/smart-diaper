@@ -477,6 +477,10 @@ export function createStore(pool) {
   async function setParentSensor({ accountId, babyId, connected, sensorId }) {
     await assertParentBaby(accountId, babyId);
     const id = connected ? String(sensorId ?? '').trim().toUpperCase().slice(0, 40) : '';
+    if (id) {
+      const clash = await pool.query('SELECT name FROM parent_babies WHERE account_id=$1 AND id<>$2 AND sensor_id=$3', [accountId, babyId, id]);
+      if (clash.rowCount) throw new HttpError(409, `That module already belongs to ${clash.rows[0].name}. Each child needs their own.`);
+    }
     const { rows } = await pool.query(
       `UPDATE parent_babies SET diaper_connected=$2, diaper_battery_pct=$3, sensor_id=$4 WHERE id=$1 RETURNING *`,
       [babyId, !!connected, connected ? 92 : 0, id],

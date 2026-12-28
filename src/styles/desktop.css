@@ -74,6 +74,8 @@
   cursor: pointer; text-align: left; transition: background-color .12s ease;
 }
 .desk-baby:hover { background: #f6f7f4; }
+.desk-baby--static { cursor: default; box-sizing: border-box; }
+.desk-baby--static:hover { background: transparent; }
 .desk-baby--active { background: #ffffff; border-color: #101117; }
 .desk-baby__dot { width: 8px; height: 8px; border-radius: 50%; background: #9cc08a; flex-shrink: 0; }
 .desk-baby__dot--alert { background: #c2410c; box-shadow: 0 0 0 3px rgba(194, 65, 12, .15); }

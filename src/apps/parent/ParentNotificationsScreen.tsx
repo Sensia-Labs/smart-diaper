@@ -6,6 +6,7 @@ import { ParentShell } from './ParentShell';
 export function ParentNotificationsScreen() {
   const {
     parentNotifications,
+    parentBabies,
     unreadNotificationCount,
     markNotificationRead,
     markAllNotificationsRead,
@@ -20,8 +21,11 @@ export function ParentNotificationsScreen() {
   const todayItems = visible.filter((n) => n.group === 'TODAY');
   const earlierItems = visible.filter((n) => n.group === 'EARLIER');
 
+  const nameOf = (babyId: string) => parentBabies.find((b) => b.id === babyId)?.name;
+
   const renderCard = (
     id: string,
+    babyId: string,
     title: string,
     body: string,
     timeLabel: string,
@@ -54,6 +58,7 @@ export function ParentNotificationsScreen() {
             <img src={iconSrc} alt="" width={20} height={20} />
           </span>
           <span style={{ flex: 1 }}>
+            {nameOf(babyId) && <span className="journal-entry__baby">{nameOf(babyId)}</span>}
             <span className="parent-list-row__title" style={{ display: 'block' }}>
               {title}
             </span>
@@ -154,7 +159,7 @@ export function ParentNotificationsScreen() {
             TODAY
           </p>
           {todayItems.map((n) =>
-            renderCard(n.id, n.title, n.body, n.timeLabel, n.unread, n.icon, false),
+            renderCard(n.id, n.babyId, n.title, n.body, n.timeLabel, n.unread, n.icon, false),
           )}
         </>
       )}
@@ -165,7 +170,7 @@ export function ParentNotificationsScreen() {
             EARLIER
           </p>
           {earlierItems.map((n) =>
-            renderCard(n.id, n.title, n.body, n.timeLabel, n.unread, n.icon, true),
+            renderCard(n.id, n.babyId, n.title, n.body, n.timeLabel, n.unread, n.icon, true),
           )}
         </>
       )}

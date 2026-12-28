@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
 import { NOW, TimeField, timeError, timeLabelOf, type TimeValue } from '../../components/TimeField';
 import { useAppState } from '../../state/AppStateContext';
+import { BabyPicker } from './BabyParts';
 import './parent.css';
 
 export function LogDiaperChangeScreen() {
   const navigate = useNavigate();
-  const { parentBabies, selectedParentBabyId, logDiaperChange } = useAppState();
-  const baby =
-    parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
+  const [params] = useSearchParams();
+  const { parentBabies, logDiaperChange } = useAppState();
+  const [pickedId, setPickedId] = useState(params.get('baby') ?? '');
+  // An only child needs no choice; with several, the parent says which one.
+  const baby = parentBabies.length === 1 ? parentBabies[0] : parentBabies.find((b) => b.id === pickedId);
   const [when, setWhen] = useState<TimeValue>(NOW);
   const [diaperType, setDiaperType] = useState<'Wet' | 'Dirty' | 'Both'>('Wet');
   const [skinChecked, setSkinChecked] = useState(false);
   const [notes, setNotes] = useState('');
 
-  if (!baby) {
+  if (parentBabies.length === 0) {
     return (
       <div className="parent-theme parent-auth">
         <div className="parent-back-row">
@@ -47,7 +50,7 @@ export function LogDiaperChangeScreen() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (timeError(when)) return;
+    if (!baby || timeError(when)) return;
     logDiaperChange({
       babyId: baby.id,
       type: diaperType,
@@ -74,31 +77,9 @@ export function LogDiaperChangeScreen() {
         <span style={{ width: 48 }} aria-hidden="true" />
       </div>
 
-      <Card variant="parent">
-        <div
-          style={{
-            minHeight: 78,
-            padding: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-          }}
-        >
-          <span className="parent-chip-44 parent-chip-44--sage">
-            <img src="/assets/parent/heart-context.svg" alt="" width={22} height={22} />
-          </span>
-          <div>
-            <p style={{ margin: 0, fontSize: 18, lineHeight: '24px', fontWeight: 700 }}>
-              {baby.name}
-            </p>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#70727a' }}>
-              A fresh start, recorded with care.
-            </p>
-          </div>
-        </div>
-      </Card>
-
       <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 18, flex: 1 }}>
+        <BabyPicker babies={parentBabies} value={baby?.id ?? ''} onChange={setPickedId} />
+
         <TimeField label="When was the diaper changed?" value={when} onChange={setWhen} />
 
         <div>
@@ -181,7 +162,7 @@ export function LogDiaperChangeScreen() {
         </div>
 
         <div style={{ marginTop: 'auto' }}>
-          <PillButton type="submit" variant="parent-lime" size="lg" disabled={Boolean(timeError(when))}>
+          <PillButton type="submit" variant="parent-lime" size="lg" disabled={!baby || Boolean(timeError(when))}>
             Save change
           </PillButton>
         </div>

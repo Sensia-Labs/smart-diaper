@@ -55,7 +55,7 @@ The PostgreSQL database is the single source of truth in `api` mode; `demo` mode
 
 - **Staff app** (NICU workspace): authorized-baby list, diaper/garment dashboard, moisture timeline, alert center, care records, and device pairing.
 - **Parent app**: create an account, add baby profiles, log diaper care / feeds / sleep, notifications, and a family profile with:
-  - **Connected devices** (`/parent/devices`): add a diaper module by the ID printed on it, pair it with a baby, or remove it.
+  - **Devices**: one card per child to connect their own diaper module, get live alerts, simulate a wet diaper, or remove the module.
   - **Shared caregivers** (`/parent/caregivers`): add and remove the people who help care for the baby, with their relationship.
   - **Member since**: the date the account was created.
 - **Landing page & sign-in**: marketing page at `/` and desktop sign-in screens with the Smart Diaper branding (the bear logo is also the favicon).

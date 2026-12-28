@@ -3,12 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { ParentShell } from './ParentShell';
+import { BabyDeviceCard } from './BabyDeviceCard';
 
 export function ParentProfileScreen() {
   const navigate = useNavigate();
-  const { parentAccount, parentBabies, selectedParentBabyId, signOutParent } = useAppState();
-  const baby =
-    parentBabies.find((b) => b.id === selectedParentBabyId) ?? parentBabies[0];
+  const { parentAccount, parentBabies, signOutParent } = useAppState();
   const [infoSheet, setInfoSheet] = useState<string | null>(null);
 
   return (
@@ -51,8 +50,9 @@ export function ParentProfileScreen() {
       </p>
 
       <Card variant="parent">
-        {baby ? (
+        {parentBabies.length > 0 ? parentBabies.map((baby) => (
           <button
+            key={baby.id}
             type="button"
             className="parent-list-row"
             style={{ padding: 16 }}
@@ -73,7 +73,7 @@ export function ParentProfileScreen() {
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
           </button>
-        ) : (
+        )) : (
           <button
             type="button"
             className="parent-list-row"
@@ -96,7 +96,16 @@ export function ParentProfileScreen() {
         )}
       </Card>
 
-      {/* Family and device settings */}
+      {parentBabies.length > 0 && (
+        <>
+          <p className="parent-caps parent-caps--muted" style={{ marginBottom: -8 }}>
+            DEVICES · ONE PER CHILD
+          </p>
+          {parentBabies.map((b) => <BabyDeviceCard key={b.id} baby={b} />)}
+        </>
+      )}
+
+      {/* Family settings */}
       <Card variant="parent">
         <div>
           <button
@@ -112,30 +121,6 @@ export function ParentProfileScreen() {
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
                 {parentAccount?.sharedCaregivers || 'None added yet'}
-              </span>
-            </span>
-            <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
-          </button>
-          <div style={{ height: 1, background: '#ecedef', marginLeft: 54, marginRight: 16 }} />
-
-          <button
-            type="button"
-            className="parent-list-row"
-            style={{ padding: '14px 16px' }}
-            onClick={() => navigate('/parent/devices')}
-          >
-            <img src="/assets/parent/device.svg" alt="" width={22} height={22} />
-            <span style={{ flex: 1 }}>
-              <span className="parent-list-row__title" style={{ display: 'block', fontSize: 15 }}>
-                Connected devices
-              </span>
-              <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {parentBabies.length === 0
-                  ? 'No device paired yet'
-                  : (() => {
-                      const n = parentBabies.filter((b) => b.diaperConnected).length;
-                      return n === 0 ? 'No sensor connected · Tap to connect' : `${n} of ${parentBabies.length} sensor${parentBabies.length > 1 ? 's' : ''} connected`;
-                    })()}
               </span>
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
