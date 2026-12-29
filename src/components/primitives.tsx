@@ -102,7 +102,7 @@ interface TabBarProps {
 }
 
 export function TabBar({ items, activeId, variant, ariaLabel }: TabBarProps) {
-  const colsClass = variant === 'staff' ? 'cini-tabbar--4' : 'cini-tabbar--5';
+  const colsClass = items.length === 4 ? 'cini-tabbar--4' : 'cini-tabbar--5';
   const iconSize = variant === 'staff' ? 24 : 22;
 
   return (

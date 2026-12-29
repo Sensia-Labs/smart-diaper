@@ -24,7 +24,7 @@ const copy = (): Record<Role, {
   },
   staff: {
     sub: 'NICU workspace',
-    eyebrow: 'For authorized clinical staff',
+    eyebrow: 'For clinical staff',
     title: <>{t('Every assigned baby,')}{' '}<em>{t('one')}</em>{' '}{t('screen.')}</>,
     text: 'Moisture, temperature and SpO₂ from each smart diaper, with care alerts kept apart from technical ones.',
     shot: '/assets/landing/m-staff-babies.jpg',
@@ -36,11 +36,11 @@ const copy = (): Record<Role, {
     sub: 'Hospital admin',
     eyebrow: 'For hospital administrators',
     title: <>{t('Who sees which baby,')}{' '}<em>{t('decided')}</em>{' '}{t('here.')}</>,
-    text: 'Create NICU staff accounts, assign each nurse to their babies, and see which babies still need someone.',
+    text: 'Verify the staff who sign up, and follow every figure of the hospital: alerts, care, sensors and families.',
     shot: '/assets/landing/m-staff-alerts.jpg',
     shotAlt: 'Alert center',
-    chips: ['Role-based access', 'Private parent logs', 'Non-diagnostic'],
-    cards: [['3 nurses assigned', 'NICU ward A'], ['1 baby unassigned', 'Needs attention']],
+    chips: ['Verified staff only', 'Private parent logs', 'Non-diagnostic'],
+    cards: [['Verification request', 'To check'], ['Statistics', '7, 30 or 90 days']],
   },
 });
 

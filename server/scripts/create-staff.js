@@ -61,7 +61,7 @@ if (passwordProblem(password)) {
 const { salt, hash } = hashPassword(password);
 const staffId = makeId('staff');
 await pool.query(
-  'INSERT INTO staff_users (id, name, email, phone, role, password_hash, password_salt) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+  'INSERT INTO staff_users (id, name, email, phone, role, password_hash, password_salt, verification_status, verified_at) VALUES ($1,$2,$3,$4,$5,$6,$7,\'approved\',now())',
   [staffId, name, email.trim().toLowerCase(), phone, role, hash, salt],
 );
 

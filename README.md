@@ -132,10 +132,19 @@ The server refuses to start without a reachable `DATABASE_URL`.
 
 ---
 
-## 3. Provision a staff account
+## 3. Staff accounts
 
-Clinical staff are provisioned by an administrator (no self-registration).
-Staff sign in with **email or phone number**:
+Clinical staff create their own account at `/staff/create-account`. A new account is
+**not verified**: the server sends it no patient data until it sends a verification
+request and an administrator approves it (admin console, *Verification requests*).
+Administrators cannot create staff accounts. Verified staff add the NICU babies and
+manage their care teams.
+
+Babies whose ID starts with `TEST-` are for trying the app: only they accept simulated
+sensor readings, and they are left out of the hospital's statistics.
+
+For a local setup, a technician can also create an already verified account
+(staff sign in with **email or phone number**):
 
 ```bash
 cd server

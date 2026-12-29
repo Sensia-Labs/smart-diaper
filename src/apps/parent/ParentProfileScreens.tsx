@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
+import { isDemoMode } from '../../api/client';
 import { useAppState } from '../../state/AppStateContext';
 import { ParentShell } from './ParentShell';
 import { BabyDeviceCard } from './BabyDeviceCard';
@@ -164,7 +165,9 @@ export function ParentProfileScreen() {
             style={{ padding: '16px' }}
             onClick={() =>
               setInfoSheet(
-                t('In this browser demo, your sample family data is stored only in this browser and is never sent to a server. A production deployment would add encrypted server-side storage.'),
+                isDemoMode
+                  ? t('In this browser demo, your sample family data is stored only in this browser and is never sent to a server. A production deployment would add encrypted server-side storage.')
+                  : t('Your family data is sent over an encrypted connection and stored on our server. Only you can see your care journal. Administrators can see your contact details, your babies’ names and birth dates, and your shared caregivers.'),
               )
             }
           >
@@ -179,7 +182,9 @@ export function ParentProfileScreen() {
             style={{ padding: '16px' }}
             onClick={() =>
               setInfoSheet(
-                t('Sensor updates support everyday care routines and are not a diagnosis. In this demo, use “Reset sample data” on the sign-in page to start over.'),
+                isDemoMode
+                  ? t('Sensor updates support everyday care routines and are not a diagnosis. In this demo, use “Reset sample data” on the sign-in page to start over.')
+                  : t('Sensor updates support everyday care routines and are not a diagnosis. If you are worried about your baby, contact a health professional.'),
               )
             }
           >

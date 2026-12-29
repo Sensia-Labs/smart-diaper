@@ -1,22 +1,9 @@
-// Verified badges and the profile panel shown when an admin opens a staff
+// The profile panel shown when an admin opens a staff
 // member or a parent account.
 import { useEffect } from 'react';
-import type { AdminParentRow, AdminStaffRow } from '../../types/cini';
+import type { AdminParentRow, AdminStaffRow, VerificationStatus } from '../../types/cini';
 import { locale, t as tr } from '../../i18n';
-
-export type BadgeKind = 'admin' | 'staff' | 'parent';
-const BADGE_LABEL: Record<BadgeKind, string> = { admin: 'Verified admin', staff: 'Verified medical staff', parent: 'Verified parent' };
-
-/** Check-mark seal: yellow for admins, blue for medical staff and parents. */
-export function Verified({ kind, size = 16 }: { kind: BadgeKind; size?: number }) {
-  return (
-    <svg className={`vbadge vbadge--${kind === 'admin' ? 'gold' : 'blue'}`} width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={tr(BADGE_LABEL[kind])}>
-      <title>{tr(BADGE_LABEL[kind])}</title>
-      <path className="vbadge__seal" d="M12 1.5l2.4 1.8 3-.2 1 2.8 2.6 1.6-.6 2.9 1.4 2.6-1.9 2.3.1 3-2.9.8-1.5 2.6-2.9-.7L12 22.5l-2.3-1.9-2.9.7-1.5-2.6-2.9-.8.1-3-1.9-2.3 1.4-2.6-.6-2.9 2.6-1.6 1-2.8 3 .2z" />
-      <path className="vbadge__tick" d="M7.5 12.3l3 3 6-6.3" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+import { Verified } from '../../components/Verified';
 
 export function when(v?: string | null, withTime = true) {
   if (!v) return '—';
@@ -36,14 +23,20 @@ function ago(v?: string | null) {
   return tr('Active {0} days ago', Math.round(s / 86400));
 }
 
+/** [label, pill colour] of a staff account. */
+export const STAFF_STATUS: Record<VerificationStatus, [string, 'ok' | 'warn' | 'mute']> = {
+  approved: ['Verified', 'ok'], pending: ['Request waiting', 'warn'], rejected: ['Not verified', 'mute'], none: ['Not verified', 'mute'],
+};
+
 export type Person = { kind: 'staff'; row: AdminStaffRow } | { kind: 'parent'; row: AdminParentRow };
 
-export function PersonDrawer({ person, avatar, onClose, onAssign, onRemove, onVerify, offline }: {
+export function PersonDrawer({ person, avatar, onClose, onAssign, onRemove, onRevoke, onVerify, offline }: {
   person: Person;
   avatar: (name: string, big?: boolean) => React.ReactNode;
   onClose: () => void;
   onAssign?: () => void;
   onRemove?: () => void;
+  onRevoke?: () => void;
   onVerify?: (verified: boolean) => void;
   offline: boolean;
 }) {
@@ -56,9 +49,10 @@ export function PersonDrawer({ person, avatar, onClose, onAssign, onRemove, onVe
   const r = person.row;
   const isStaff = person.kind === 'staff';
   const role = isStaff ? tr((person.row as AdminStaffRow).role) : tr('Parent');
-  // Staff accounts are created by an admin, so they are vouched for. Parents sign
-  // themselves up and are verified only once an admin has checked them.
-  const verified = isStaff || Boolean((person.row as AdminParentRow).verifiedAt);
+  // Everyone signs themselves up and is verified only once an admin has checked them.
+  const v = isStaff ? (person.row as AdminStaffRow).verification : null;
+  const verifiedAt = v ? v.verifiedAt : (person.row as AdminParentRow).verifiedAt;
+  const verified = v ? v.status === 'approved' : Boolean(verifiedAt);
   const caregivers = !isStaff ? ((person.row as AdminParentRow).sharedCaregivers ?? '').split(',').map((c) => c.trim()).filter(Boolean) : [];
 
   return (
@@ -103,9 +97,12 @@ export function PersonDrawer({ person, avatar, onClose, onAssign, onRemove, onVe
             <dt>{tr('Verification')}</dt>
             <dd>
               {verified
-                ? <span className={`pd-tag pd-tag--${person.kind}`}><Verified kind={person.kind} size={14} /> {isStaff ? tr('Verified · added by an admin') : tr('Verified on {0}', new Date((r as AdminParentRow).verifiedAt!).toLocaleDateString(locale()))}</span>
-                : <span className="pd-tag">{tr('Not verified yet')}</span>}
+                ? <span className={`pd-tag pd-tag--${person.kind}`}><Verified kind={person.kind} size={14} /> {tr('Verified on {0}', when(verifiedAt, false))}</span>
+                : <span className="pd-tag">{v ? tr(STAFF_STATUS[v.status][0]) : tr('Not verified yet')}</span>}
             </dd>
+            {v?.professionalId && <><dt>{tr('Professional ID')}</dt><dd>{v.professionalId}</dd></>}
+            {v?.department && <><dt>{tr('Hospital and unit')}</dt><dd>{v.department}</dd></>}
+            {v?.rejectReason && <><dt>{tr('Reason')}</dt><dd>{v.rejectReason}</dd></>}
           </dl>
         </section>
 
@@ -153,7 +150,8 @@ export function PersonDrawer({ person, avatar, onClose, onAssign, onRemove, onVe
 
         {isStaff && (
           <div className="pd-actions">
-            <button type="button" className="adm-btn adm-btn--ink" disabled={offline} onClick={onAssign}>{tr('Assign babies')}</button>
+            <button type="button" className="adm-btn adm-btn--ink" disabled={offline || !verified} onClick={onAssign}>{tr('Access to babies')}</button>
+            {verified && <button type="button" className="adm-btn adm-btn--line" disabled={offline} onClick={onRevoke}>{tr('Remove verification')}</button>}
             <button type="button" className="adm-btn adm-btn--line pd-danger" disabled={offline} onClick={onRemove}>{tr('Remove')}</button>
           </div>
         )}

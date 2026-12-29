@@ -6,11 +6,25 @@ import { useIsDesktop } from '../../hooks/useIsDesktop';
 import './staff.css';
 import { t } from '../../i18n';
 import { LangSwitch } from '../../components/LangSwitch';
+import { Verified } from '../../components/Verified';
+import { VerificationPanel } from './VerificationPanel';
+import { SENSOR_LABEL, sensorState } from './helpers';
+
+type StaffTab = 'dashboard' | 'records' | 'alerts' | 'history' | 'devices';
+
+/** What each tab holds, told to someone who cannot open it yet. */
+const PREVIEW: Record<StaffTab, string> = {
+  dashboard: 'Here you will follow your babies’ diapers in real time.',
+  records: 'Here you will find the full record of each of your babies.',
+  alerts: 'Here you will receive and answer your babies’ alerts.',
+  history: 'Here you will find every care action and past alert.',
+  devices: 'Here you will pair sensors and see their battery and signal.',
+};
 
 interface StaffShellProps {
   title: string;
   subtitle?: string;
-  activeTab: 'dashboard' | 'alerts' | 'history' | 'devices';
+  activeTab: StaffTab;
   showBabyPill?: boolean;
   children: React.ReactNode;
 }
@@ -20,12 +34,14 @@ export function StaffShell({
   subtitle,
   activeTab,
   showBabyPill = true,
-  children,
+  children: page,
 }: StaffShellProps) {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
   const {
     staffUser,
+    staffVerified,
+    staffLoaded,
     signOutStaff,
     selectedBabyId,
     selectBaby,
@@ -36,6 +52,11 @@ export function StaffShell({
   } = useAppState();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // The server refuses patient data to an unverified account anyway; this explains why.
+  const children = staffVerified ? (staffLoaded ? page : <p className="staff-loading">{t('Loading…')}</p>)
+    : staffLoaded || staffUser?.verification ? <VerificationPanel preview={PREVIEW[activeTab]} /> : <p className="staff-loading">{t('Loading…')}</p>;
+  const badge = staffVerified ? <Verified kind="staff" size={15} /> : <span className="staff-unverified">{t('Not verified')}</span>;
+
   const selectedDiaper = diapers.find((d) => d.babyId === selectedBabyId);
 
   const tabs: TabItem[] = [
@@ -44,7 +65,14 @@ export function StaffShell({
       label: t('Dashboard'),
       activeIconSrc: '/assets/staff/tab-dashboard-active.svg',
       idleIconSrc: '/assets/staff/tab-dashboard-idle.svg',
-      onSelect: () => navigate(isDesktop ? '/staff/dashboard' : '/staff/babies'),
+      onSelect: () => navigate('/staff/dashboard'),
+    },
+    {
+      id: 'records',
+      label: t('Records'),
+      activeIconSrc: '/assets/staff/tab-records-active.svg',
+      idleIconSrc: '/assets/staff/tab-records-idle.svg',
+      onSelect: () => navigate('/staff/records'),
     },
     {
       id: 'alerts',
@@ -57,7 +85,7 @@ export function StaffShell({
     {
       id: 'history',
       label: t('History'),
-      activeIconSrc: '/assets/staff/tab-history-idle.svg',
+      activeIconSrc: '/assets/staff/tab-history-active.svg',
       idleIconSrc: '/assets/staff/tab-history-idle.svg',
       onSelect: () => navigate('/staff/history'),
     },
@@ -76,7 +104,7 @@ export function StaffShell({
     navigate('/staff/sign-in');
   };
 
-  const babyPill = showBabyPill && (
+  const babyPill = showBabyPill && selectedBabyId && (
     <button
       type="button"
       className="staff-baby-pill"
@@ -85,8 +113,8 @@ export function StaffShell({
     >
       <span className="staff-baby-pill__id">{selectedBabyId}</span>
       <span className="staff-baby-pill__ble">
-        <img src="/assets/staff/bluetooth-connected.svg" alt="" width={20} height={20} aria-hidden="true" />
-        <span>{selectedDiaper?.connected ? t('Diaper connected') : t('Diaper disconnected')}</span>
+        <img src={selectedDiaper?.connected ? '/assets/staff/bluetooth-connected.svg' : '/assets/staff/disconnected-symbol.svg'} alt="" width={20} height={20} aria-hidden="true" />
+        <span>{t(SENSOR_LABEL[sensorState(selectedDiaper)])}</span>
       </span>
     </button>
   );
@@ -127,7 +155,7 @@ export function StaffShell({
             })}
           </nav>
 
-          <div className="desk-side__section">
+          {staffVerified && <div className="desk-side__section">
             <p className="desk-side__label">{t('Authorized babies · {0}', authorizedBabies.length)}</p>
             <ul className="desk-babies">
               {sortedBabies.map((b) => {
@@ -155,12 +183,13 @@ export function StaffShell({
                 );
               })}
             </ul>
-          </div>
+            <button type="button" className="desk-add" onClick={() => navigate('/staff/babies')}>{t('All my babies')} →</button>
+          </div>}
 
           <LangSwitch />
           <div className="desk-side__account">
             <div>
-              <p className="desk-side__name">{staffUser?.name ?? t('Clinical Staff')}</p>
+              <p className="desk-side__name">{staffUser?.name ?? t('Clinical Staff')} {badge}</p>
               <p className="desk-side__role">{t(staffUser?.role ?? 'NICU Workspace')}</p>
             </div>
             <button type="button" className="desk-side__signout" onClick={signOut}>{t('Sign out')}</button>
@@ -202,7 +231,7 @@ export function StaffShell({
             </button>
             {menuOpen && (
               <div className="staff-account-menu" role="menu">
-                <p className="staff-account-menu__name">{staffUser?.name ?? t('Clinical Staff')}</p>
+                <p className="staff-account-menu__name">{staffUser?.name ?? t('Clinical Staff')} {badge}</p>
                 <p className="staff-account-menu__role">{t(staffUser?.role ?? 'NICU Workspace')}</p>
                 <LangSwitch />
                 <button type="button" className="staff-account-menu__signout" onClick={signOut}>

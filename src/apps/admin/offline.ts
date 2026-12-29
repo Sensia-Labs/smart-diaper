@@ -1,7 +1,7 @@
 // Offline support for the admin console: tracks connectivity and keeps the
 // last data loaded from the server so the console still opens without a network.
 import { useEffect, useState } from 'react';
-import type { AdminOverview, BabyRecord } from '../../types/cini';
+import type { AdminOverview, AdminStats } from '../../types/cini';
 
 const KEY = 'cini:admin:cache';
 const MAX_AGE_MS = 3 * 24 * 3600 * 1000;
@@ -10,7 +10,7 @@ export interface AdminCache {
   adminId: string;
   savedAt: string;
   overview?: AdminOverview;
-  records?: BabyRecord[];
+  stats?: AdminStats;
 }
 
 export function readCache(adminId: string): AdminCache | null {
@@ -25,10 +25,12 @@ export function readCache(adminId: string): AdminCache | null {
   }
 }
 
-export function writeCache(adminId: string, patch: Partial<Pick<AdminCache, 'overview' | 'records'>>) {
+export function writeCache(adminId: string, patch: Partial<Pick<AdminCache, 'overview' | 'stats'>>) {
   try {
-    const prev = readCache(adminId) ?? { adminId, savedAt: '' };
-    localStorage.setItem(KEY, JSON.stringify({ ...prev, ...patch, adminId, savedAt: new Date().toISOString() }));
+    // Field by field, so patient records kept by older versions are dropped.
+    const prev = readCache(adminId);
+    const next: AdminCache = { adminId, savedAt: new Date().toISOString(), overview: patch.overview ?? prev?.overview, stats: patch.stats ?? prev?.stats };
+    localStorage.setItem(KEY, JSON.stringify(next));
   } catch { /* storage full or blocked: offline copy is best effort */ }
 }
 

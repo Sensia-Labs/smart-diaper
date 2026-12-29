@@ -3,9 +3,13 @@ import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { StaffShell } from './StaffShell';
 import { t } from '../../i18n';
+import { useNavigate } from 'react-router-dom';
+import { whenLabel } from './helpers';
 
 export function AlertCenterScreen() {
-  const { authorizedBabies, alerts, activeAlertCount, acknowledgeAlert } = useAppState();
+  const { authorizedBabies, alerts, activeAlertCount, acknowledgeAlert, selectBaby } = useAppState();
+  const navigate = useNavigate();
+  const open = (babyId: string) => { selectBaby(babyId); navigate('/staff/dashboard'); };
   const [segment, setSegment] = useState<'active' | 'resolved'>('active');
 
   const scopedAlerts = useMemo(() => {
@@ -65,24 +69,25 @@ export function AlertCenterScreen() {
                       <img src="/assets/staff/attention.svg" alt="" width={16} height={16} />
                       <span>{t('CARE')}</span>
                     </span>
-                    <span className="alert-card__time staff-mono">{a.raisedAt}</span>
+                    <span className="alert-card__time staff-mono">{whenLabel(a.createdAt, a.raisedAt)}</span>
                   </div>
                   <h3 className="alert-card__title">{t(a.title)}</h3>
                   <p className="alert-card__detail">{t(a.detail)}</p>
                   <p className="alert-card__meta">{t(a.meta)}</p>
                   {a.acknowledgedBy && (
                     <p className="alert-card__ack-receipt">
-                      {t('Acknowledged by {0} at {1} · Still active until care is recorded', a.acknowledgedBy, a.acknowledgedAt)}
+                      {t('Acknowledged by {0} at {1} · Still active until care is recorded', a.acknowledgedBy, whenLabel(a.acknowledgedTs, a.acknowledgedAt))}
                     </p>
                   )}
-                  <PillButton
+                  {!a.acknowledgedBy && <PillButton
                     variant="lime"
                     size="compact"
                     onClick={() => acknowledgeAlert(a.id)}
                   >
-                    {a.acknowledgedBy ? t('Acknowledge again') : t('Acknowledge')}
-                  </PillButton>
-                </div>
+                    {t('Acknowledge')}
+                  </PillButton>}
+                  <button type="button" className="staff-text-link" onClick={() => open(a.babyId)}>{t('Open {0}', a.babyId)} →</button>
+</div>
               </Card>
             ))
           )}
@@ -106,24 +111,25 @@ export function AlertCenterScreen() {
                       <img src="/assets/staff/bluetooth-warning.svg" alt="" width={16} height={16} />
                       <span>{t('TECHNICAL')}</span>
                     </span>
-                    <span className="alert-card__time staff-mono">{a.raisedAt}</span>
+                    <span className="alert-card__time staff-mono">{whenLabel(a.createdAt, a.raisedAt)}</span>
                   </div>
                   <h3 className="alert-card__title">{t(a.title)}</h3>
                   <p className="alert-card__detail">{t(a.detail)}</p>
                   <p className="alert-card__meta">{t(a.meta)}</p>
                   {a.acknowledgedBy && (
                     <p className="alert-card__ack-receipt">
-                      {t('Acknowledged by {0} at {1} · Still active until connection clears', a.acknowledgedBy, a.acknowledgedAt)}
+                      {t('Acknowledged by {0} at {1} · Still active until connection clears', a.acknowledgedBy, whenLabel(a.acknowledgedTs, a.acknowledgedAt))}
                     </p>
                   )}
-                  <PillButton
+                  {!a.acknowledgedBy && <PillButton
                     variant="outline"
                     size="compact"
                     onClick={() => acknowledgeAlert(a.id)}
                   >
-                    {a.acknowledgedBy ? t('Acknowledge again') : t('Acknowledge')}
-                  </PillButton>
-                </div>
+                    {t('Acknowledge')}
+                  </PillButton>}
+                  <button type="button" className="staff-text-link" onClick={() => open(a.babyId)}>{t('Open {0}', a.babyId)} →</button>
+</div>
               </Card>
             ))
           )}
@@ -151,7 +157,7 @@ export function AlertCenterScreen() {
                   <img src="/assets/staff/normal.svg" alt="" width={16} height={16} />
                   <span>{t('{0} · RESOLVED', t(a.family === 'care' ? 'CARE' : 'TECHNICAL'))}</span>
                 </span>
-                <span className="alert-card__time staff-mono">{a.resolvedAt ?? a.raisedAt}</span>
+                <span className="alert-card__time staff-mono">{whenLabel(a.resolvedTs, a.resolvedAt ?? a.raisedAt)}</span>
               </div>
               <h3 className="alert-card__title">{t(a.title)}</h3>
               <p className="alert-card__detail">{t(a.detail)}</p>

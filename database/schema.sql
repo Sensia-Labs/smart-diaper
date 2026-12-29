@@ -230,3 +230,50 @@ ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS last_sign_in_at TIMESTAMPTZ
 -- Parents sign themselves up, so they start unverified until an admin checks them.
 ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
 ALTER TABLE parent_accounts ADD COLUMN IF NOT EXISTS verified_by TEXT;
+
+-- Staff sign themselves up too. They see no patient data until an admin approves
+-- their verification request. Accounts that existed before this column were created
+-- by an admin, so they are approved once, when the column is first added. Running
+-- this file again must never approve anyone.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = current_schema() AND table_name = 'staff_users' AND column_name = 'verification_status') THEN
+    ALTER TABLE staff_users ADD COLUMN verification_status TEXT NOT NULL DEFAULT 'none'
+      CHECK (verification_status IN ('none', 'pending', 'approved', 'rejected'));
+    ALTER TABLE staff_users ADD COLUMN verified_at TIMESTAMPTZ;
+    UPDATE staff_users SET verification_status = 'approved', verified_at = now();
+  END IF;
+  -- Sensors used to be marked "connected" as soon as their label was typed in.
+  -- Only a real reading counts now.
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = current_schema() AND table_name = 'diaper_devices' AND column_name = 'last_reading_at') THEN
+    ALTER TABLE diaper_devices ADD COLUMN last_reading_at TIMESTAMPTZ;
+    UPDATE diaper_devices SET connected = false;
+  END IF;
+END $$;
+-- Last measured value; empty again after a change, until the next reading.
+ALTER TABLE diaper_devices ADD COLUMN IF NOT EXISTS moisture_pct INTEGER;
+ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS verified_by TEXT;
+ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS requested_at TIMESTAMPTZ;
+ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS professional_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS department TEXT NOT NULL DEFAULT '';
+ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS request_message TEXT NOT NULL DEFAULT '';
+ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS reject_reason TEXT NOT NULL DEFAULT '';
+
+-- A sensor that has sent nothing yet has no battery, temperature or SpO2 value.
+ALTER TABLE diaper_devices ALTER COLUMN battery_pct DROP NOT NULL;
+ALTER TABLE garment_devices ALTER COLUMN battery_pct DROP NOT NULL;
+ALTER TABLE garment_devices ALTER COLUMN temp_c DROP NOT NULL;
+ALTER TABLE garment_devices ALTER COLUMN spo2 DROP NOT NULL;
+
+-- What raised an alert ('humidity', 'offline', 'battery', '' = older alerts), who
+-- handled it, and real timestamps (the *_at TEXT columns are server-clock labels).
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT '';
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS acknowledged_by_id TEXT;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS acknowledged_ts TIMESTAMPTZ;
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS resolved_ts TIMESTAMPTZ;
+ALTER TABLE care_records ADD COLUMN IF NOT EXISTS saved_by_id TEXT;
+-- One open alert of each kind per baby, even if two readings arrive together.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_alerts_one_open ON alerts (baby_id, kind) WHERE status = 'active' AND kind <> '';
+CREATE INDEX IF NOT EXISTS idx_moisture_points_time ON moisture_points (baby_id, created_at);

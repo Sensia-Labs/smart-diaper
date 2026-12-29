@@ -8,46 +8,6 @@ import './parent.css';
 import { t } from '../../i18n';
 import { LangSwitch } from '../../components/LangSwitch';
 
-function OrDivider() {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#70727a', fontSize: 13 }}>
-      <span style={{ flex: 1, height: 1, background: '#ecedef' }} />
-      <span>{t('or')}</span>
-      <span style={{ flex: 1, height: 1, background: '#ecedef' }} />
-    </div>
-  );
-}
-
-function SocialButtons() {
-  const [note, setNote] = useState<string | null>(null);
-  return (
-    <>
-      <OrDivider />
-      <PillButton
-        variant="parent-outline"
-        size="lg"
-        leadingIcon={<img src="/assets/parent/google.svg" alt="" width={20} height={20} />}
-        onClick={() => setNote(t('Google sign-in will be available once OAuth is configured.'))}
-      >
-        {t('Continue with Google')}
-      </PillButton>
-      <PillButton
-        variant="parent-outline"
-        size="lg"
-        leadingIcon={<img src="/assets/parent/apple.svg" alt="" width={18} height={20} />}
-        onClick={() => setNote(t('Sign in with Apple will be available once it is configured.'))}
-      >
-        {t('Continue with Apple')}
-      </PillButton>
-      {note && (
-        <p style={{ margin: 0, fontSize: 13, lineHeight: '19px', color: '#70727a', textAlign: 'center' }}>
-          {note}
-        </p>
-      )}
-    </>
-  );
-}
-
 function PasswordInput({
   id,
   label,
@@ -318,8 +278,6 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
             {submitting ? t('Signing in…') : t('Sign in')}
           </PillButton>
 
-          <SocialButtons />
-
           <div style={{ textAlign: 'center', fontSize: 15 }}>
             <span style={{ color: '#70727a' }}>{t('New to Smart Diaper?')}{' '}</span>
             <button type="button" className="parent-section-link" style={{ fontSize: 15 }} onClick={() => switchMode('signup')}>
@@ -414,8 +372,6 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
           <PillButton type="submit" variant="parent-lime" size="lg" disabled={submitting}>
             {submitting ? t('Creating…') : t('Create account')}
           </PillButton>
-
-          <SocialButtons />
 
           <p style={{ margin: 0, fontSize: 12, lineHeight: '16px', color: '#70727a', textAlign: 'center' }}>
             {t('By continuing, you agree to our Terms of use and Privacy policy.')}

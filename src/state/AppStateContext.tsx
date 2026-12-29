@@ -6,17 +6,20 @@ import { api, SessionExpiredError, signOutSession, isDemoMode } from '../api/cli
 import type {
   AlertItem,
   Baby,
+  Colleague,
   CareRecord,
   DiaperDevice,
   DiaperLog,
   FeedLog,
   GarmentDevice,
   MoisturePoint,
+  NewStaffInput,
   ParentAccount,
   ParentBaby,
   ParentNotification,
   SleepLog,
   StaffUser,
+  VerificationRequestInput,
 } from '../types/cini';
 
 export interface LiveSensor {
@@ -24,6 +27,8 @@ export interface LiveSensor {
   moisturePct: number;
   batteryPct?: number;
   updatedAt: number;
+  /** Why the last reading could not be saved. */
+  error?: string;
 }
 
 // ---- Session persistence ---------------------------------------------------
@@ -69,9 +74,37 @@ function addDurationLabels(current: string, extra: string): string {
   return `${Math.floor(total / 60)}h ${total % 60}m`;
 }
 
+type Result = { ok: boolean; error?: string };
+const failed = (e: unknown, fallback: string): Result => ({ ok: false, error: e instanceof Error ? e.message : fallback });
+
+// A sensor can send several readings a second; the server needs far fewer.
+const SEND_EVERY_MS = 15_000;
+const STAFF_POLL_MS = 10_000;
+
+/** Only test babies may receive simulated readings: they must never land in a real record. */
+export const canSimulate = (babyId: string) => isDemoMode || babyId.startsWith('TEST-');
+
 interface AppStateContextValue {
   // Staff
   staffUser: StaffUser | null;
+  /** An admin has approved this account; until then the server sends no patient data. */
+  staffVerified: boolean;
+  /** False until the first answer from the server. */
+  staffLoaded: boolean;
+  /** When the staff data was last refreshed. */
+  staffSyncedAt: number | null;
+  refreshStaff: () => Promise<void>;
+  signUpStaff: (input: NewStaffInput) => Promise<Result>;
+  requestStaffVerification: (input: VerificationRequestInput) => Promise<Result>;
+  colleagues: Colleague[];
+  createNicuBaby: (input: { id: string; weeks: number; days: number }) => Promise<Result>;
+  setCareTeamMember: (babyId: string, colleagueId: string, member: boolean) => Promise<Result>;
+  /** Live readings received by this device, per NICU baby. */
+  staffSensors: Record<string, LiveSensor>;
+  connectStaffSensor: (babyId: string) => Promise<Result>;
+  simulateStaffSensor: (babyId: string) => Promise<Result>;
+  stopStaffSensor: (babyId: string) => Promise<void>;
+  unpairSensor: (babyId: string, deviceType: 'diaper' | 'garment') => Promise<Result>;
   signInStaff: (identifier: string, password: string) => Promise<boolean>;
   signOutStaff: () => void;
   authorizedBabies: Baby[];
@@ -95,7 +128,7 @@ interface AppStateContextValue {
     babyId: string;
     deviceType: 'diaper' | 'garment';
     newSensorId: string;
-  }) => void;
+  }) => Promise<Result>;
 
   // Parent
   parentAccount: ParentAccount | null;
@@ -150,12 +183,24 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [careRecords, setCareRecords] = useState<CareRecord[]>([]);
   const [moisturePoints, setMoisturePoints] = useState<MoisturePoint[]>([]);
 
+  const [colleagues, setColleagues] = useState<Colleague[]>([]);
+  const [staffLoaded, setStaffLoaded] = useState(false);
+  const [staffSyncedAt, setStaffSyncedAt] = useState<number | null>(null);
+  const [staffSensors, setStaffSensors] = useState<Record<string, LiveSensor>>({});
+  const staffStop = useRef<Record<string, () => Promise<void> | void>>({});
+  const staffSim = useRef<Record<string, number>>({});
+  const staffSent = useRef<Record<string, { at: number; wet: boolean }>>({});
+  // Counts staff changes, so a refresh that started before one cannot undo it on screen.
+  const staffWrites = useRef(0);
+  const staffIdRef = useRef<string | null>(staffUser?.id ?? null);
+
   // Parent
   const [parentAccount, setParentAccountState] = useState<ParentAccount | null>(() =>
     readSession<ParentAccount>(PARENT_SESSION_KEY),
   );
 
   const setStaffUser = (user: StaffUser | null) => {
+    staffIdRef.current = user?.id ?? null;
     setStaffUserState(user);
     writeSession(STAFF_SESSION_KEY, user);
   };
@@ -170,7 +215,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [parentNotifications, setParentNotifications] = useState<ParentNotification[]>([]);
 
   const loadStaffBootstrap = async (staffId: string, keepSelection = false) => {
+    const writes = staffWrites.current;
     const data = await api.fetchStaffBootstrap(staffId);
+    // Something was saved, or someone signed out, while this was on its way: it is out of date.
+    if (writes !== staffWrites.current || (staffIdRef.current && staffIdRef.current !== staffId)) return;
+    if (data.user) setStaffUser(data.user);
+    setColleagues(data.colleagues);
+    setStaffLoaded(true);
+    setStaffSyncedAt(Date.now());
     setBabies(data.babies);
     setDiapers(data.diapers);
     setGarments(data.garments);
@@ -216,6 +268,28 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keeps the workspace current: other colleagues, other phones and the sensors all
+  // write to the same babies. Also how an approval shows up without signing in again.
+  const refreshStaff = async () => {
+    const id = staffIdRef.current;
+    if (!id) return;
+    try {
+      await loadStaffBootstrap(id, true);
+    } catch (err) {
+      if (err instanceof SessionExpiredError) signOutStaff();
+    }
+  };
+  const refreshStaffRef = useRef(refreshStaff);
+  refreshStaffRef.current = refreshStaff;
+  const staffId = staffUser?.id;
+  useEffect(() => {
+    if (!staffId) return;
+    const tick = () => { if (!document.hidden) void refreshStaffRef.current(); };
+    const timer = window.setInterval(tick, STAFF_POLL_MS);
+    document.addEventListener('visibilitychange', tick);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+  }, [staffId]);
+
   // Screens update immediately (optimistic UI). If the server then rejects the
   // write, re-fetch so the screen shows what was really saved instead of a
   // change that silently never happened.
@@ -232,16 +306,59 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const signInStaff = async (identifier: string, password: string) => {
     try {
       const { user } = await api.signInStaff(identifier, password);
+      staffIdRef.current = user.id;
       await loadStaffBootstrap(user.id);
-      setStaffUser(user);
       return true;
     } catch {
+      if (!staffUser) staffIdRef.current = null;
       return false;
     }
   };
 
+  const signUpStaff = async (input: NewStaffInput): Promise<Result> => {
+    try {
+      const { user } = await api.signUpStaff(input);
+      setStaffUser(user);
+      setStaffLoaded(true);
+      return { ok: true };
+    } catch (e) {
+      return failed(e, 'Could not create account.');
+    }
+  };
+
+  /** Runs a change on the server, then shows what was really saved. */
+  const staffChange = async (run: (staffId: string) => Promise<unknown>, fallback: string): Promise<Result> => {
+    if (!staffUser) return { ok: false, error: 'You are signed out.' };
+    staffWrites.current += 1;
+    try {
+      await run(staffUser.id);
+      staffWrites.current += 1;
+      await loadStaffBootstrap(staffUser.id, true).catch(() => {});
+      return { ok: true };
+    } catch (e) {
+      return failed(e, fallback);
+    }
+  };
+
+  const requestStaffVerification = (input: VerificationRequestInput) =>
+    staffChange((id) => api.requestStaffVerification(id, input), 'Could not send your request.');
+  const createNicuBaby = async (input: { id: string; weeks: number; days: number }) => {
+    let created = '';
+    const out = await staffChange(async (id) => { created = (await api.createNicuBaby(id, input)).id; }, 'Could not add the baby.');
+    if (out.ok) setSelectedBabyId(created);
+    return out;
+  };
+  const setCareTeamMember = (babyId: string, colleagueId: string, member: boolean) =>
+    staffChange((id) => api.setCareTeamMember(id, babyId, colleagueId, member), 'Could not update the care team.');
+
   const signOutStaff = () => {
+    // Before the session ends: the sensors stop reporting to it.
+    Object.keys(staffStop.current).forEach((id) => void stopStaffSensor(id));
     void signOutSession('staff');
+    staffWrites.current += 1;
+    setColleagues([]);
+    setStaffLoaded(false);
+    setStaffSyncedAt(null);
     setStaffUser(null);
     setBabies([]);
     setDiapers([]);
@@ -453,13 +570,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   // ---- Staff actions ---------------------------------------------------------
   const acknowledgeAlert = (alertId: string) => {
     const now = formatTime24();
+    staffWrites.current += 1;
     const who = staffUser?.name ?? 'Clinical Staff';
     setAlerts((prev) =>
       prev.map((a) =>
-        a.id === alertId ? { ...a, acknowledgedBy: who, acknowledgedAt: now } : a,
+        a.id === alertId ? { ...a, acknowledgedBy: who, acknowledgedAt: now, acknowledgedTs: new Date().toISOString() } : a,
       ),
     );
-    api.acknowledgeAlert(alertId, who, staffUser?.id).catch(resyncStaff);
+    api.acknowledgeAlert(alertId, who, staffUser?.id).then(() => { staffWrites.current += 1; }).catch(resyncStaff);
   };
 
   const saveCareRecord: AppStateContextValue['saveCareRecord'] = ({
@@ -469,6 +587,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     skinInspected,
   }) => {
     const savedAt = formatTime24();
+    const createdAt = new Date().toISOString();
+    staffWrites.current += 1;
     const savedBy = staffUser?.name ?? 'Clinical Staff';
     const record: CareRecord = {
       id: `care-${Date.now()}`,
@@ -478,12 +598,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       skinInspected,
       savedAt,
       savedBy,
+      createdAt,
     };
     setCareRecords((prev) => [record, ...prev]);
 
     if (diaperChanged) {
+      // A simulated diaper is dry again too.
+      if (staffSim.current[babyId] !== undefined) staffSim.current[babyId] = 5;
       setDiapers((prev) =>
-        prev.map((d) => (d.babyId === babyId ? { ...d, moistureLevel: 'dry', lastSync: savedAt } : d)),
+        prev.map((d) => (d.babyId === babyId ? { ...d, moistureLevel: 'dry' } : d)),
       );
       setMoisturePoints((prev) => [
         ...prev,
@@ -491,7 +614,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           id: `mp-${Date.now()}`,
           babyId,
           t: savedAt.slice(0, 5),
-          relativeMoisture: 15,
+          relativeMoisture: 0,
+          createdAt,
           marker: 'changed',
           markerLabel: `${savedAt.slice(0, 5)} Changed`,
         },
@@ -499,7 +623,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setAlerts((prev) =>
         prev.map((a) =>
           a.babyId === babyId && a.family === 'care' && a.status === 'active'
-            ? { ...a, status: 'resolved', resolvedAt: savedAt }
+            ? { ...a, status: 'resolved', resolvedAt: savedAt, resolvedTs: createdAt }
             : a,
         ),
       );
@@ -507,35 +631,109 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
     api
       .saveCareRecord({ babyId, diaperChanged, diaperChecked, skinInspected, savedBy, staffId: staffUser?.id })
+      .then(() => { staffWrites.current += 1; })
       .catch(resyncStaff);
     return record;
   };
 
-  const pairOrSwapSensor: AppStateContextValue['pairOrSwapSensor'] = ({ babyId, deviceType, newSensorId }) => {
-    const now = formatTime24();
-    if (deviceType === 'diaper') {
-      setDiapers((prev) =>
-        prev.map((d) =>
-          d.babyId === babyId ? { ...d, id: newSensorId, connected: true, bleRssiDbm: -56, lastSync: now } : d,
-        ),
+  const pairOrSwapSensor: AppStateContextValue['pairOrSwapSensor'] = async (input) => {
+    if (input.deviceType === 'diaper') await stopStaffSensor(input.babyId);
+    return staffChange((id) => api.pairOrSwapSensor({ ...input, staffId: id }), 'Could not pair the sensor.');
+  };
+
+  const unpairSensor: AppStateContextValue['unpairSensor'] = async (babyId, deviceType) => {
+    if (deviceType === 'diaper') await stopStaffSensor(babyId);
+    return staffChange((id) => api.unpairSensor(id, babyId, deviceType), 'Could not remove the sensor.');
+  };
+
+  // ---- NICU sensors: this phone or computer receives the readings and passes them on ----
+  const dropStaffSensor = (babyId: string) => {
+    delete staffStop.current[babyId];
+    delete staffSim.current[babyId];
+    delete staffSent.current[babyId];
+    setStaffSensors((prev) => { const next = { ...prev }; delete next[babyId]; return next; });
+  };
+
+  const stopStaffSensor = async (babyId: string) => {
+    const stop = staffStop.current[babyId];
+    const id = staffIdRef.current;
+    if (!stop) return;
+    dropStaffSensor(babyId);
+    if (id) api.sensorDisconnected(id, babyId, false).then(() => refreshStaffRef.current()).catch(() => {});
+    await stop();
+  };
+
+  const handleStaffReading = (babyId: string, sensorId: string, mode: LiveSensor['mode'], moisturePct: number, batteryPct?: number) => {
+    const id = staffIdRef.current;
+    if (!id) return;
+    setStaffSensors((prev) => ({ ...prev, [babyId]: { mode, moisturePct, batteryPct, updatedAt: Date.now(), error: prev[babyId]?.error } }));
+    const wet = moisturePct >= BLE_CONFIG.threshold;
+    const sent = staffSent.current[babyId];
+    const crossed = !sent || sent.wet !== wet;
+    if (!crossed && Date.now() - sent.at < SEND_EVERY_MS) return;
+    staffSent.current[babyId] = { at: Date.now(), wet };
+    if (wet && crossed) { try { navigator.vibrate?.([300, 120, 300]); } catch { /* not supported */ } }
+    const setError = (error?: string) => setStaffSensors((prev) => (prev[babyId] ? { ...prev, [babyId]: { ...prev[babyId], error } } : prev));
+    api.saveReading(id, { babyId, sensorId, moisturePct, batteryPct, simulated: mode === 'simulated' })
+      .then(() => { setError(undefined); if (crossed) void refreshStaffRef.current(); })
+      .catch((e: unknown) => {
+        // Send again with the next reading, crossing included.
+        if (staffSent.current[babyId]) staffSent.current[babyId] = { at: Date.now() - SEND_EVERY_MS + 3000, wet: !wet };
+        setError(e instanceof Error ? e.message : 'Reading not saved.');
+      });
+  };
+
+  const connectStaffSensor = async (babyId: string): Promise<Result> => {
+    await stopStaffSensor(babyId);
+    const paired = diapers.find((d) => d.babyId === babyId);
+    try {
+      const { deviceId, name } = await scanForModule();
+      const sensorId = name.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
+      // Never attach readings to the wrong baby: the module must carry the paired label.
+      if (paired && paired.id !== sensorId) {
+        return { ok: false, error: `This is not the module paired with ${babyId} (${paired.id}). Remove that module first to use another one.` };
+      }
+      if (!paired) {
+        const out = await pairOrSwapSensor({ babyId, deviceType: 'diaper', newSensorId: sensorId });
+        if (!out.ok) return out;
+      }
+      setStaffSensors((prev) => ({ ...prev, [babyId]: { mode: 'connecting', moisturePct: 0, updatedAt: Date.now() } }));
+      const stop = await connectModule(
+        deviceId,
+        (r) => handleStaffReading(babyId, sensorId, 'bluetooth', r.moisturePct, r.batteryPct),
+        () => {
+          // Fires for our own disconnection too, once the sensor is already dropped.
+          if (!staffStop.current[babyId]) return;
+          dropStaffSensor(babyId);
+          if (staffIdRef.current) api.sensorDisconnected(staffIdRef.current, babyId, true).then(() => refreshStaffRef.current()).catch(() => {});
+        },
       );
-    } else {
-      setGarments((prev) =>
-        prev.map((g) =>
-          g.babyId === babyId
-            ? { ...g, id: newSensorId, connected: true, batteryPct: 92, lastSeen: now, signalQuality: 'Good Signal' }
-            : g,
-        ),
-      );
-      setAlerts((prev) =>
-        prev.map((a) =>
-          a.babyId === babyId && a.family === 'technical' && a.status === 'active'
-            ? { ...a, status: 'resolved', resolvedAt: now }
-            : a,
-        ),
-      );
+      staffStop.current[babyId] = stop;
+      return { ok: true };
+    } catch (e) {
+      dropStaffSensor(babyId);
+      const msg = e instanceof Error ? e.message : String(e);
+      return { ok: false, error: /cancel/i.test(msg) ? 'No module selected.' : msg };
     }
-    api.pairOrSwapSensor({ babyId, deviceType, newSensorId, staffId: staffUser?.id }).catch(resyncStaff);
+  };
+
+  /** Test babies only: the reading climbs from dry to wet in about 20 seconds. */
+  const simulateStaffSensor = async (babyId: string): Promise<Result> => {
+    if (!canSimulate(babyId)) return { ok: false, error: 'Simulated readings are only allowed for a test baby (ID starting with TEST-).' };
+    const paired = diapers.find((d) => d.babyId === babyId);
+    if (!paired) return { ok: false, error: 'Pair a sensor with this baby first.' };
+    await stopStaffSensor(babyId);
+    staffSim.current[babyId] = 5;
+    const step = () => {
+      const pct = staffSim.current[babyId];
+      if (pct === undefined) return;
+      handleStaffReading(babyId, paired.id, 'simulated', pct, 88);
+      staffSim.current[babyId] = Math.min(92, pct + 6);
+    };
+    step();
+    const timer = window.setInterval(step, 1500);
+    staffStop.current[babyId] = () => window.clearInterval(timer);
+    return { ok: true };
   };
 
   // ---- Parent actions --------------------------------------------------------
@@ -629,6 +827,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     <AppStateContext.Provider
       value={{
         staffUser,
+        staffVerified: staffUser?.verification?.status === 'approved',
+        staffLoaded,
+        staffSyncedAt,
+        refreshStaff,
+        signUpStaff,
+        requestStaffVerification,
+        colleagues,
+        createNicuBaby,
+        setCareTeamMember,
+        staffSensors,
+        connectStaffSensor,
+        simulateStaffSensor,
+        stopStaffSensor,
+        unpairSensor,
         signInStaff,
         signOutStaff,
         authorizedBabies,
