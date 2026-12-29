@@ -200,7 +200,41 @@ Production build: `npm run build` (outputs `dist/`).
 
 ---
 
+## Put it online (Neon)
+
+Neon hosts both the PostgreSQL database and the API, which runs as a Neon
+Function (`server/neon.ts`, `server/functions/api.js`). Neon does not host
+websites: the web app (`dist/`) needs a static host; the mobile app does not.
+
+From `server/`, in PowerShell:
+
+```powershell
+npm install
+npx neon login
+npx neon link --no-env-pull --no-config   # pick or create a project in Frankfurt (aws-eu-central-1)
+
+# Once: the key that signs sessions (changing it signs everyone out)
+"SESSION_SECRET=$(node -p "crypto.randomBytes(32).toString('hex')")" | Set-Content .env.neon -Encoding ascii
+
+# Tables and first administrator, on the online database
+$env:DATABASE_URL = npx neon connection-string
+npm run db:setup
+node scripts/create-admin.js --name "Hospital Admin" --email admin@example.org
+Remove-Item Env:DATABASE_URL
+
+npm run deploy
+npx neon functions get api                # shows the public address
+```
+
+Then build the app with `VITE_DATA_MODE=api` and `VITE_API_URL=<address>/api`.
+After a change to `database/schema.sql`, run `db:setup` again before deploying.
+Never run `seed-demo` online: its passwords are public.
+
+---
+
 ## 5. API endpoints
+
+Everything except `/health` and `/auth/*` needs `Authorization: Bearer <token>`.
 
 | Method | Path                              | Description                          |
 |--------|-----------------------------------|--------------------------------------|
@@ -208,8 +242,8 @@ Production build: `npm run build` (outputs `dist/`).
 | POST   | `/api/auth/staff/sign-in`         | Staff sign-in (email + password)     |
 | POST   | `/api/auth/parent/sign-up`        | Parent account creation              |
 | POST   | `/api/auth/parent/sign-in`        | Parent sign-in (email + password)    |
-| GET    | `/api/staff/bootstrap?staffId=`   | Staff's authorized babies + data     |
-| GET    | `/api/parent/bootstrap?accountId=`| Parent's account + babies + logs     |
+| GET    | `/api/staff/bootstrap`            | Staff's authorized babies + data     |
+| GET    | `/api/parent/bootstrap`           | Parent's account + babies + logs     |
 | POST   | `/api/alerts/:id/acknowledge`     | Acknowledge an alert                 |
 | POST   | `/api/care-records`               | Save a care record                   |
 | POST   | `/api/devices/pair`               | Pair / swap a sensor                 |
@@ -268,5 +302,6 @@ phone and computer on the same network, and run the backend.
 
 - **Vigilance aid only.** Non-diagnostic; does not replace clinical assessment
   or NICU monitors.
-- Passwords are stored as scrypt hashes with a per-user salt. Production would
-  add JWT sessions, rate limiting, and HTTPS.
+- Passwords are stored as scrypt hashes with a per-user salt. Sign-in returns a
+  signed token valid for 30 days, checked on every request; an account is blocked
+  for 15 minutes after 10 wrong passwords.

@@ -125,6 +125,24 @@
   overflow: hidden;
 }
 
+/* Phones: compact cards, content included. 50px buttons stay at 44px. */
+@media (max-width: 1099px) {
+  .cini-card { zoom: 0.88; }
+  /* The smallest texts and touch targets do not shrink with the rest */
+  .cini-card .parent-stat-tile__label,
+  .cini-card .week-day__letter,
+  .cini-card .parent-caps,
+  .cini-card .rhythm thead th,
+  .cini-card .journal-entry__baby,
+  .cini-card .reading-card__time,
+  .cini-card .status-chip,
+  .cini-card [style*='font-size: 11px'],
+  .cini-card [style*='font-size: 12px'] { font-size: 13px !important; }
+  .cini-card .parent-section-link,
+  .cini-card .lang-switch button,
+  .cini-card .pill-btn--compact { min-height: 50px; }
+}
+
 .cini-card--staff {
   border-radius: var(--s-card-radius, 24px);
   box-shadow: var(--s-card-shadow, 0 6px 20px rgba(26, 26, 51, 0.05));

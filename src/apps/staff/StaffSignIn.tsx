@@ -46,7 +46,7 @@ export function StaffSignIn() {
   return (
     <div className="staff-theme staff-signin">
       <div className="staff-signin__hero">
-        <div className="staff-signin__badge">{t('CINI')}</div>
+        <div className="staff-signin__badge">Smart Diaper</div>
         <p className="staff-signin__tagline">{t('Neonatal care monitoring')}</p>
         <h1 className="staff-signin__title">{t('Staff sign in')}</h1>
         <p className="staff-signin__desc">
@@ -140,7 +140,7 @@ export function StaffSignIn() {
             className="staff-text-link"
             onClick={() =>
               setHelpDialog(
-                t('CINI NICU workspace scopes access strictly to babies assigned to your clinical account.'),
+                t('The NICU workspace scopes access strictly to babies assigned to your clinical account.'),
               )
             }
           >

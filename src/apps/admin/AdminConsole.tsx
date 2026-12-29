@@ -57,7 +57,7 @@ export function AdminConsole() {
   return (
     <div className="adm">
       <aside className="adm-side">
-        <div className="adm-brand"><b>{t('cini')}</b><span>{t('admin')}</span></div>
+        <div className="adm-brand"><b>Smart Diaper</b><span>{t('admin')}</span></div>
         <nav className="adm-nav" aria-label={t('Admin sections')}>
           {TABS.map((item) => (
             <button key={item.id} type="button" className={tab === item.id ? 'is-active' : ''} onClick={() => setTab(item.id)}>

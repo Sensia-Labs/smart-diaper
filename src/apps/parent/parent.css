@@ -10,7 +10,7 @@
 
 .parent-body {
   flex: 1;
-  padding: 16px var(--p-gutter) 24px;
+  padding: 24px var(--p-gutter) 24px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -45,6 +45,9 @@
   letter-spacing: -0.8px;
   color: var(--p-ink);
 }
+
+.parent-top__text { flex: 1; min-width: 0; }
+.parent-greeting--line { font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .parent-subtitle {
   margin: 4px 0 0;
@@ -274,7 +277,7 @@
 /* Splash & Onboarding */
 .parent-splash {
   flex: 1;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   background: var(--p-lime);
   display: flex;
   flex-direction: column;
@@ -286,10 +289,10 @@
 
 .parent-splash__wordmark {
   margin: 0;
-  font-size: 72px;
-  line-height: 97px;
+  font-size: 50px;
+  line-height: 60px;
   font-weight: 800;
-  letter-spacing: -0.8px;
+  letter-spacing: -2px;
   color: var(--p-ink);
 }
 

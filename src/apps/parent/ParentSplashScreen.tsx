@@ -10,7 +10,7 @@ export function ParentSplashScreen() {
     <div className="parent-theme parent-splash">
       <div />
       <div>
-        <h1 className="parent-splash__wordmark">{t('cini')}</h1>
+        <h1 className="parent-splash__wordmark">Smart Diaper</h1>
         <p className="parent-splash__tagline">{t('Closer to every little moment.')}</p>
       </div>
 

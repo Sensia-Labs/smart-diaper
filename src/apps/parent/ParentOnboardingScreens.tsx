@@ -8,7 +8,7 @@ export function ParentOnboardingOneScreen() {
   return (
     <div className="parent-theme parent-onboarding">
       <div className="parent-onboarding__top">
-        <p className="parent-onboarding__brand">{t('cini / for parents')}</p>
+        <p className="parent-onboarding__brand">{t('Smart Diaper / for parents')}</p>
         <p className="parent-onboarding__step">01 / 02</p>
       </div>
 
@@ -63,7 +63,7 @@ export function ParentOnboardingTwoScreen() {
   return (
     <div className="parent-theme parent-onboarding">
       <div className="parent-onboarding__top">
-        <p className="parent-onboarding__brand">{t('cini / for parents')}</p>
+        <p className="parent-onboarding__brand">{t('Smart Diaper / for parents')}</p>
         <p className="parent-onboarding__step">02 / 02</p>
       </div>
 

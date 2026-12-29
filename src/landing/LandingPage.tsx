@@ -72,7 +72,7 @@ const NICU = [
 ];
 
 const FAQ = [
-  ['Does it diagnose anything?', 'No. CINI notices wetness and keeps a care record. Clinical judgement always stays with people.'],
+  ['Does it diagnose anything?', 'No. Smart Diaper notices wetness and keeps a care record. Clinical judgement always stays with people.'],
   ['Who can see my baby’s data?', 'Only your family account. In hospital, only staff who are authorized for that specific baby.'],
   ['Do I need the sensor to try it?', 'No. The parent app and the NICU workspace both have demo accounts on their sign-in screens.'],
   ['Does it work on my computer too?', 'Yes. Native apps for iPhone and Android, plus the full app in any modern browser on Mac, Windows or Linux, with a wider layout on big screens.'],
@@ -253,14 +253,14 @@ export default function LandingPage() {
                 width={262}
                 time="14:32"
                 src="/assets/landing/m-staff-dashboard.jpg"
-                alt="CINI NICU baby dashboard on Android showing moisture level, temperature and SpO2"
+                alt="Smart Diaper NICU baby dashboard on Android showing moisture level, temperature and SpO2"
               />
               <Phone
                 kind="ios"
                 className="lp-hero__phone lp-hero__phone--front"
                 width={292}
                 src="/assets/landing/m-parent-home.jpg"
-                alt="CINI parent home screen on iPhone: diaper update, today at a glance and recent care"
+                alt="Smart Diaper parent home screen on iPhone: diaper update, today at a glance and recent care"
               />
               <div className="lp-float lp-float--a" aria-hidden="true">
                 <span className="lp-float__icon lp-float__icon--lime">{Icon.drop}</span>
@@ -294,7 +294,7 @@ export default function LandingPage() {
               <p className="lp-eyebrow">How it works</p>
               <h2 className="lp-h2">Three small steps. No more guessing.</h2>
               <p className="lp-body">
-                The diaper does the noticing. You do the caring. CINI keeps a record of both, so the next person on
+                The diaper does the noticing. You do the caring. Smart Diaper keeps a record of both, so the next person on
                 shift picks up exactly where you left off.
               </p>
             </Reveal>
@@ -379,7 +379,7 @@ export default function LandingPage() {
           <Reveal className="lp-wrap">
             <span className="lp-iconbox lp-iconbox--lime lp-principle__icon">{Icon.shield}</span>
             <p className="lp-statement">
-              CINI is a <mark>vigilance aid</mark>. It tells you a diaper is wet. It does not diagnose, and it never
+              Smart Diaper is a <mark>vigilance aid</mark>. It tells you a diaper is wet. It does not diagnose, and it never
               replaces a bedside check or the NICU monitors.
             </p>
           </Reveal>

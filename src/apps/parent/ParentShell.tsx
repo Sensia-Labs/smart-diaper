@@ -30,7 +30,7 @@ export function ParentShell({ activeTab, children }: ParentShellProps) {
       <div className="parent-theme desk desk--parent">
         <aside className="desk-side" aria-label={t('Parent app')}>
           <div className="desk-side__brand">
-            <span className="desk-side__wordmark">{t('cini')}</span>
+            <span className="desk-side__wordmark">Smart Diaper</span>
             <span className="desk-side__sub">{t('for parents')}</span>
           </div>
 

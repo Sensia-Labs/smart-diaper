@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
@@ -11,6 +11,27 @@ function getTimeOfDayGreeting(): string {
   if (h < 12) return t('GOOD MORNING');
   if (h < 18) return t('GOOD AFTERNOON');
   return t('GOOD EVENING');
+}
+
+/** Greeting kept on one line: long names (or large phone text) make it smaller. */
+function Greeting({ text }: { text: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = ref.current;
+      if (!el) return;
+      el.style.fontSize = '';
+      if (el.scrollWidth > el.clientWidth) {
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        el.style.fontSize = `${Math.max(16, Math.floor((size * el.clientWidth) / el.scrollWidth) - 1)}px`;
+      }
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [text]);
+  return <h1 ref={ref} className="parent-greeting parent-greeting--line">{text}</h1>;
 }
 
 export function ParentHomeScreen() {
@@ -38,9 +59,9 @@ export function ParentHomeScreen() {
   return (
     <ParentShell activeTab="home">
       <div className="parent-top">
-        <div>
+        <div className="parent-top__text">
           <p className="parent-caps">{getTimeOfDayGreeting()}</p>
-          <h1 className="parent-greeting">{t('Hello, {0}.', firstName)}</h1>
+          <Greeting text={t('Hello, {0}.', firstName)} />
         </div>
         <button
           type="button"

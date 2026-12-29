@@ -76,7 +76,7 @@
 /* phone / tablet */
 @media (max-width: 1099px) {
   .adm { grid-template-columns: 1fr; grid-template-rows: auto minmax(0,1fr); }
-  .adm-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; }
+  .adm-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px 16px 14px; }
   .adm-nav { grid-auto-flow: column; overflow-x: auto; order: 3; width: 100%; }
   .adm-nav button { white-space: nowrap; }
   .adm-me { margin: 0 0 0 auto; padding: 0; border: 0; }

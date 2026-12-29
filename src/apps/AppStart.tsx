@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './app-start.css';
 import { t } from '../i18n';
+import { LogoMark } from '../landing/Logo';
 import { LangSwitch } from '../components/LangSwitch';
 
 // First screen of the installed iOS / Android app. The marketing landing page
@@ -28,18 +29,16 @@ export function AppStart() {
       <LangSwitch />
       <div className="start__top">
         <div className="start__logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#101117" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19.5 12.6 12 20l-7.5-7.4A4.8 4.8 0 0 1 12 6.3a4.8 4.8 0 0 1 7.5 6.3Z" />
-          </svg>
+          <LogoMark size={36} />
         </div>
-        <h1 className="start__word">{t('cini')}</h1>
+        <h1 className="start__word">Smart Diaper</h1>
         <p className="start__tag">{t('Closer to every little moment.')}</p>
       </div>
 
       <img className="start__art" src="/assets/landing/parent-illustration.svg" alt="" />
 
       <div className="start__actions">
-        <p className="start__ask">{t('Who is using CINI?')}</p>
+        <p className="start__ask">{t('Who is using Smart Diaper?')}</p>
         <Link className="start__btn start__btn--ink" to="/parent/splash">
           <b>{t('I’m a parent')}</b>
           <span>{t('Diaper updates and a care journal at home')}</span>

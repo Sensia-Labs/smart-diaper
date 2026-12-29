@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { connectModule, scanForModule } from '../ble/diaperSensor';
 import { BLE_CONFIG } from '../ble/config';
 import { cancelPlannedWet, enableNotifications, notifySimulatedWet, notifyWet, planSimulatedWet } from '../notify';
-import { api } from '../api/client';
+import { api, SessionExpiredError, clearToken, isDemoMode } from '../api/client';
 import type {
   AlertItem,
   Baby,
@@ -193,17 +193,25 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setParentNotifications(data.notifications);
   };
 
+  // No network, or a server still waking up, must not sign anyone out: try again.
+  const restore = (key: string, load: () => Promise<unknown>, signOut: () => void) => {
+    load().catch((err: unknown) => {
+      if (isDemoMode || err instanceof SessionExpiredError) signOut();
+      else setTimeout(() => { if (readSession(key)) restore(key, load, signOut); }, 5000);
+    });
+  };
+
   // Restore saved sessions once on start-up. If the account no longer exists
   // (or the server rejects it) the session is cleared and the route guard
   // sends the user back to sign-in.
   useEffect(() => {
     const savedStaff = readSession<StaffUser>(STAFF_SESSION_KEY);
     if (savedStaff) {
-      loadStaffBootstrap(savedStaff.id).catch(() => signOutStaff());
+      restore(STAFF_SESSION_KEY, () => loadStaffBootstrap(savedStaff.id), signOutStaff);
     }
     const savedParent = readSession<ParentAccount>(PARENT_SESSION_KEY);
     if (savedParent) {
-      loadParentBootstrap(savedParent.id).catch(() => signOutParent());
+      restore(PARENT_SESSION_KEY, () => loadParentBootstrap(savedParent.id), signOutParent);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -233,6 +241,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutStaff = () => {
+    clearToken('staff');
     setStaffUser(null);
     setBabies([]);
     setDiapers([]);
@@ -276,6 +285,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutParent = () => {
+    clearToken('parent');
     Object.keys(stopFns.current).forEach((id) => void stopLiveSensor(id));
     setParentAccount(null);
     setParentBabies([]);

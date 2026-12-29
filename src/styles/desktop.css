@@ -122,7 +122,6 @@
 }
 
 /* Notch / status bar on iOS and Android (0 in a normal browser) */
-.app-stage { padding-top: env(safe-area-inset-top); }
 @media (min-width: 1100px) {
   .desk, .desk-side, .desk-main { height: calc(100dvh - env(safe-area-inset-top)); }
 }

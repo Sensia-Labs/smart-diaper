@@ -29,10 +29,47 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://loc
 export const DATA_MODE = ((import.meta.env.VITE_DATA_MODE as string | undefined) ?? 'demo').toLowerCase();
 export const isDemoMode = DATA_MODE !== 'api';
 
+// Session tokens, one per space. The server reads who is calling from them.
+type Space = 'staff' | 'parent' | 'admin';
+const tokenKey = (space: Space) => `cini:token:${space}`;
+
+function saveToken(space: Space, token: string | null): void {
+  try {
+    if (token) localStorage.setItem(tokenKey(space), token);
+    else localStorage.removeItem(tokenKey(space));
+  } catch { /* storage unavailable */ }
+}
+
+/** Forget this device's session for a space (sign-out). */
+export const clearToken = (space: Space) => saveToken(space, null);
+
+function authHeader(path: string): Record<string, string> {
+  if (path.startsWith('/auth/')) return {};
+  const space: Space = path.startsWith('/admin') ? 'admin' : path.startsWith('/parent') ? 'parent' : 'staff';
+  try {
+    const token = localStorage.getItem(tokenKey(space));
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Sign in, keep the token for the next requests, and return the rest. */
+async function authenticate<T>(space: Space, path: string, body: unknown): Promise<T> {
+  const { token, ...rest } = await request<T & { token: string }>(path, { method: 'POST', body: JSON.stringify(body) });
+  saveToken(space, token);
+  return rest as T;
+}
+
+/** The server refused the session, as opposed to being unreachable. */
+export class SessionExpiredError extends Error {}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeader(path) },
     ...init,
+  }).catch(() => {
+    throw new Error('Could not reach the server. Check your connection and try again.');
   });
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`;
@@ -42,7 +79,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep default message */
     }
-    throw new Error(message);
+    throw res.status === 401 ? new SessionExpiredError(message) : new Error(message);
   }
   return (await res.json()) as T;
 }
@@ -68,7 +105,7 @@ export interface ParentBootstrapData {
 const liveApi = {
   // Admin
   signInAdmin: (email: string, password: string) =>
-    request<{ admin: AdminUser }>('/auth/admin/sign-in', { method: 'POST', body: JSON.stringify({ email, password }) }),
+    authenticate<{ admin: AdminUser }>('admin', '/auth/admin/sign-in', { email, password }),
   fetchAdminOverview: (adminId: string) =>
     request<AdminOverview>(`/admin/overview?adminId=${encodeURIComponent(adminId)}`),
   adminCreateStaff: (adminId: string, input: NewStaffInput) =>
@@ -82,20 +119,11 @@ const liveApi = {
 
   // Auth
   signInStaff: (identifier: string, password: string) =>
-    request<{ user: StaffUser }>('/auth/staff/sign-in', {
-      method: 'POST',
-      body: JSON.stringify({ identifier, password }),
-    }),
+    authenticate<{ user: StaffUser }>('staff', '/auth/staff/sign-in', { identifier, password }),
   signUpParent: (name: string, email: string, password: string) =>
-    request<{ account: ParentAccount }>('/auth/parent/sign-up', {
-      method: 'POST',
-      body: JSON.stringify({ name, email, password }),
-    }),
+    authenticate<{ account: ParentAccount }>('parent', '/auth/parent/sign-up', { name, email, password }),
   signInParent: (email: string, password: string) =>
-    request<{ account: ParentAccount }>('/auth/parent/sign-in', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    }),
+    authenticate<{ account: ParentAccount }>('parent', '/auth/parent/sign-in', { email, password }),
 
   // Scoped bootstraps
   fetchStaffBootstrap: (staffId: string) =>

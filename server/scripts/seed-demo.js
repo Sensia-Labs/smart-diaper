@@ -23,6 +23,13 @@ if (!url) {
   process.exit(1);
 }
 
+// The demo passwords are public (README): never on an online database.
+if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url) && !process.argv.includes('--online')) {
+  console.error('This database is online and the demo passwords are public. Use create-admin instead,');
+  console.error('or add --online if this is only a throwaway test database.');
+  process.exit(1);
+}
+
 const pool = createPool(url);
 if (!(await canConnect(pool))) {
   console.error(`Could not connect to PostgreSQL at ${url.replace(/:[^:@/]+@/, ':***@')}`);

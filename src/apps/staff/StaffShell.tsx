@@ -104,7 +104,7 @@ export function StaffShell({
       <div className="staff-theme desk">
         <aside className="desk-side" aria-label={t('NICU workspace')}>
           <div className="desk-side__brand">
-            <span className="staff-header__wordmark">{t('CINI')}</span>
+            <span className="staff-header__wordmark">Smart Diaper</span>
             <span className="staff-header__workspace">{t('NICU workspace')}</span>
           </div>
 
@@ -187,7 +187,7 @@ export function StaffShell({
       <header className="staff-header">
         <div className="staff-header__top">
           <div className="staff-header__brand">
-            <span className="staff-header__wordmark">{t('CINI')}</span>
+            <span className="staff-header__wordmark">Smart Diaper</span>
             <span className="staff-header__workspace">{t('NICU workspace')}</span>
           </div>
           <div className="staff-account-wrap">

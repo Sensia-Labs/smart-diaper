@@ -205,7 +205,7 @@ export function ParentProfileScreen() {
         </button>
       </div>
 
-      <p style={{ margin: 0, fontSize: 11, color: '#70727a' }}>{t('Cini for parents · Version {0}', __APP_VERSION__)}</p>
+      <p style={{ margin: 0, fontSize: 11, color: '#70727a' }}>{t('Smart Diaper for parents · Version {0}', __APP_VERSION__)}</p>
 
       {infoSheet && (
         <div

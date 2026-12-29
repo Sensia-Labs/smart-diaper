@@ -227,7 +227,7 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
             <img src="/assets/parent/heart-brand.svg" alt="" width={18} height={18} />
           </span>
           <span style={{ fontSize: 28, lineHeight: '39px', fontWeight: 700, letterSpacing: -0.4 }}>
-            {t('cini')}
+            Smart Diaper
           </span>
         </div>
         <p className="parent-caps" style={{ margin: 0, fontSize: 11 }}>
@@ -321,7 +321,7 @@ function ParentAuthScreen({ initialMode }: { initialMode: 'signin' | 'signup' })
           <SocialButtons />
 
           <div style={{ textAlign: 'center', fontSize: 15 }}>
-            <span style={{ color: '#70727a' }}>{t('New to Cini?')}{' '}</span>
+            <span style={{ color: '#70727a' }}>{t('New to Smart Diaper?')}{' '}</span>
             <button type="button" className="parent-section-link" style={{ fontSize: 15 }} onClick={() => switchMode('signup')}>
               {t('Create an account')}
             </button>
