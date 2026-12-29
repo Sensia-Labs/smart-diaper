@@ -4,6 +4,8 @@ import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { ParentShell } from './ParentShell';
 import { BabyDeviceCard } from './BabyDeviceCard';
+import { locale, t } from '../../i18n';
+import { LangSwitch } from '../../components/LangSwitch';
 
 export function ParentProfileScreen() {
   const navigate = useNavigate();
@@ -13,8 +15,8 @@ export function ParentProfileScreen() {
   return (
     <ParentShell activeTab="profile">
       <div>
-        <h1 className="parent-greeting">My family</h1>
-        <p className="parent-subtitle">Your space, your people, your preferences.</p>
+        <h1 className="parent-greeting">{t('My family')}</h1>
+        <p className="parent-subtitle">{t('Your space, your people, your preferences.')}</p>
       </div>
 
       {/* Parent account card */}
@@ -22,15 +24,14 @@ export function ParentProfileScreen() {
         <div style={{ padding: 20, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 24, lineHeight: '34px', fontWeight: 700, letterSpacing: -0.4 }}>
-              {parentAccount?.name ?? 'Parent'}
+              {parentAccount?.name ?? t('Parent')}
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 14, color: '#101117' }}>
-              {parentAccount?.role ?? 'Parent'} · {parentAccount?.email ?? ''}
+              {t(parentAccount?.role ?? 'Parent')} · {parentAccount?.email ?? ''}
             </p>
             {parentAccount?.createdAt && (
               <p style={{ margin: '8px 0 0', fontSize: 13, color: '#3c4214' }}>
-                Member since{' '}
-                {new Date(parentAccount.createdAt).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                {t('Member since {0}', new Date(parentAccount.createdAt).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}
               </p>
             )}
           </div>
@@ -40,13 +41,13 @@ export function ParentProfileScreen() {
             style={{ alignSelf: 'flex-start', fontSize: 14 }}
             onClick={() => navigate('/parent/edit-profile')}
           >
-            Edit
+            {t('Edit')}
           </button>
         </div>
       </Card>
 
       <p className="parent-caps parent-caps--muted" style={{ marginBottom: -8 }}>
-        YOUR FAMILY
+        {t('YOUR FAMILY')}
       </p>
 
       <Card variant="parent">
@@ -57,7 +58,7 @@ export function ParentProfileScreen() {
             className="parent-list-row"
             style={{ padding: 16 }}
             onClick={() =>
-              setInfoSheet(`${baby.name} · ${baby.ageMonths} months${baby.birthDateLabel ? ` (${baby.birthDateLabel})` : ''}.`)
+              setInfoSheet(t('{0} · {1} months{2}.', baby.name, baby.ageMonths, baby.birthDateLabel ? ` (${t(baby.birthDateLabel)})` : ''))
             }
           >
             <span className="parent-chip-44 parent-chip-44--peach">
@@ -65,10 +66,10 @@ export function ParentProfileScreen() {
             </span>
             <span style={{ flex: 1 }}>
               <span className="parent-list-row__title" style={{ display: 'block', fontSize: 17 }}>
-                {baby.name}’s profile
+                {t('{0}’s profile', baby.name)}
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {baby.ageSubtitle || baby.birthDateLabel || 'Your little one'}
+                {t(baby.ageSubtitle || baby.birthDateLabel || 'Your little one')}
               </span>
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
@@ -85,10 +86,10 @@ export function ParentProfileScreen() {
             </span>
             <span style={{ flex: 1 }}>
               <span className="parent-list-row__title" style={{ display: 'block', fontSize: 17 }}>
-                Add a baby
+                {t('Add a baby')}
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                No baby profile yet — add one from Home.
+                {t('No baby profile yet — add one from Home.')}
               </span>
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
@@ -99,7 +100,7 @@ export function ParentProfileScreen() {
       {parentBabies.length > 0 && (
         <>
           <p className="parent-caps parent-caps--muted" style={{ marginBottom: -8 }}>
-            DEVICES · ONE PER CHILD
+            {t('DEVICES · ONE PER CHILD')}
           </p>
           {parentBabies.map((b) => <BabyDeviceCard key={b.id} baby={b} />)}
         </>
@@ -117,10 +118,10 @@ export function ParentProfileScreen() {
             <img src="/assets/parent/users.svg" alt="" width={22} height={22} />
             <span style={{ flex: 1 }}>
               <span className="parent-list-row__title" style={{ display: 'block', fontSize: 15 }}>
-                Shared caregivers
+                {t('Shared caregivers')}
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                {parentAccount?.sharedCaregivers || 'None added yet'}
+                {parentAccount?.sharedCaregivers?.replace(/\(([^)]*)\)/g, (_, rel) => `(${t(rel)})`) || t('None added yet')}
               </span>
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
@@ -136,14 +137,21 @@ export function ParentProfileScreen() {
             <img src="/assets/parent/bell-settings.svg" alt="" width={22} height={22} />
             <span style={{ flex: 1 }}>
               <span className="parent-list-row__title" style={{ display: 'block', fontSize: 15 }}>
-                Notification preferences
+                {t('Notification preferences')}
               </span>
               <span className="parent-list-row__sub" style={{ display: 'block' }}>
-                Reminders and quiet hours
+                {t('Reminders and quiet hours')}
               </span>
             </span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
           </button>
+        </div>
+      </Card>
+
+      <Card variant="parent">
+        <div style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{t('Language')}</span>
+          <LangSwitch />
         </div>
       </Card>
 
@@ -156,12 +164,12 @@ export function ParentProfileScreen() {
             style={{ padding: '16px' }}
             onClick={() =>
               setInfoSheet(
-                'In this browser demo, your sample family data is stored only in this browser and is never sent to a server. A production deployment would add encrypted server-side storage.',
+                t('In this browser demo, your sample family data is stored only in this browser and is never sent to a server. A production deployment would add encrypted server-side storage.'),
               )
             }
           >
             <img src="/assets/parent/shield-settings.svg" alt="" width={20} height={20} />
-            <span style={{ flex: 1, fontSize: 15, fontWeight: 500 }}>Privacy &amp; security</span>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: 500 }}>{t('Privacy & security')}</span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
           </button>
           <div style={{ height: 1, background: '#ecedef', marginLeft: 54, marginRight: 16 }} />
@@ -171,12 +179,12 @@ export function ParentProfileScreen() {
             style={{ padding: '16px' }}
             onClick={() =>
               setInfoSheet(
-                'Sensor updates support everyday care routines and are not a diagnosis. In this demo, use “Reset sample data” on the sign-in page to start over.',
+                t('Sensor updates support everyday care routines and are not a diagnosis. In this demo, use “Reset sample data” on the sign-in page to start over.'),
               )
             }
           >
             <img src="/assets/parent/help.svg" alt="" width={20} height={20} />
-            <span style={{ flex: 1, fontSize: 15, fontWeight: 500 }}>Help &amp; support</span>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: 500 }}>{t('Help & support')}</span>
             <img src="/assets/parent/chev-profile.svg" alt="" width={18} height={18} />
           </button>
         </div>
@@ -193,11 +201,11 @@ export function ParentProfileScreen() {
           }}
         >
           <img src="/assets/parent/logout.svg" alt="" width={20} height={20} />
-          <span style={{ fontSize: 15, color: '#70727a' }}>Sign out</span>
+          <span style={{ fontSize: 15, color: '#70727a' }}>{t('Sign out')}</span>
         </button>
       </div>
 
-      <p style={{ margin: 0, fontSize: 11, color: '#70727a' }}>Cini for parents · Version {__APP_VERSION__}</p>
+      <p style={{ margin: 0, fontSize: 11, color: '#70727a' }}>{t('Cini for parents · Version {0}', __APP_VERSION__)}</p>
 
       {infoSheet && (
         <div
@@ -209,11 +217,11 @@ export function ParentProfileScreen() {
           <div className="care-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="care-sheet__handle" />
             <h2 className="care-sheet__title" style={{ fontSize: 20 }}>
-              Family Space
+              {t('Family Space')}
             </h2>
             <p className="care-sheet__helper">{infoSheet}</p>
             <PillButton variant="parent-lime" onClick={() => setInfoSheet(null)}>
-              Close
+              {t('Close')}
             </PillButton>
           </div>
         </div>
@@ -236,18 +244,18 @@ export function EditParentProfileScreen() {
     e.preventDefault();
     setError(null);
     if (!name.trim()) {
-      setError('Please enter your name.');
+      setError(t('Please enter your name.'));
       return;
     }
     if (!email.trim().includes('@')) {
-      setError('Please enter a valid email address.');
+      setError(t('Please enter a valid email address.'));
       return;
     }
     setSaving(true);
     const res = await updateParentAccount({ name, email, phone, role });
     setSaving(false);
     if (res.ok) navigate('/parent/profile');
-    else setError(res.error ?? 'Could not save your profile.');
+    else setError(res.error ?? t('Could not save your profile.'));
   };
 
   return (
@@ -256,23 +264,23 @@ export function EditParentProfileScreen() {
         <button
           type="button"
           className="parent-icon-circle"
-          aria-label="Back to profile"
+          aria-label={t('Back to profile')}
           onClick={() => navigate('/parent/profile')}
         >
           <img src="/assets/parent/back.svg" alt="" width={20} height={20} />
         </button>
-        <h1 className="parent-back-row__title">Edit profile</h1>
+        <h1 className="parent-back-row__title">{t('Edit profile')}</h1>
         <span style={{ width: 48 }} aria-hidden="true" />
       </div>
 
       <p style={{ margin: 0, fontSize: 15, color: '#70727a' }}>
-        Keep your parent space up to date.
+        {t('Keep your parent space up to date.')}
       </p>
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18, flex: 1 }}>
         <div>
           <label className="parent-field-label" htmlFor="edit-name">
-            Full name
+            {t('Full name')}
           </label>
           <div className="parent-input-wrap">
             <input
@@ -287,7 +295,7 @@ export function EditParentProfileScreen() {
 
         <div>
           <label className="parent-field-label" htmlFor="edit-email">
-            Email address
+            {t('Email address')}
           </label>
           <div className="parent-input-wrap">
             <input
@@ -302,7 +310,7 @@ export function EditParentProfileScreen() {
 
         <div>
           <label className="parent-field-label" htmlFor="edit-phone">
-            Phone number
+            {t('Phone number')}
           </label>
           <div className="parent-input-wrap">
             <input
@@ -317,7 +325,7 @@ export function EditParentProfileScreen() {
 
         <div>
           <label className="parent-field-label" htmlFor="edit-role">
-            Your role
+            {t('Your role')}
           </label>
           <div className="parent-input-wrap">
             <select
@@ -326,9 +334,9 @@ export function EditParentProfileScreen() {
               value={role}
               onChange={(e) => setRole(e.target.value)}
             >
-              <option value="Parent">Parent</option>
-              <option value="Guardian">Guardian</option>
-              <option value="Caregiver">Caregiver</option>
+              <option value="Parent">{t('Parent')}</option>
+              <option value="Guardian">{t('Guardian')}</option>
+              <option value="Caregiver">{t('Caregiver')}</option>
             </select>
           </div>
         </div>
@@ -336,18 +344,18 @@ export function EditParentProfileScreen() {
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, color: '#70727a', fontSize: 13 }}>
           <img src="/assets/parent/shield-edit.svg" alt="" width={20} height={20} />
           <span>
-            Your contact information is private.
+            {t('Your contact information is private.')}
             <br />
-            You choose what to share with caregivers.
+            {t('You choose what to share with caregivers.')}
           </span>
         </div>
 
         <div style={{ marginTop: 'auto' }}>
           {error && (
-            <p role="alert" style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
+            <p role="alert" style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{t(error)}</p>
           )}
           <PillButton type="submit" variant="parent-lime" size="lg" disabled={saving}>
-            Save changes
+            {t('Save changes')}
           </PillButton>
         </div>
       </form>

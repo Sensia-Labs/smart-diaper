@@ -5,6 +5,8 @@ import { DemoAccess } from '../../components/DemoAccess';
 import { PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import './staff.css';
+import { t } from '../../i18n';
+import { LangSwitch } from '../../components/LangSwitch';
 
 export function StaffSignIn() {
   const navigate = useNavigate();
@@ -25,7 +27,7 @@ export function StaffSignIn() {
     if (ok) {
       navigate('/staff/babies');
     } else {
-      setError('Invalid email/phone or password.');
+      setError(t('Invalid email/phone or password.'));
     }
   };
 
@@ -37,26 +39,28 @@ export function StaffSignIn() {
     if (ok) {
       navigate('/staff/babies');
     } else {
-      setError('Could not open the demo workspace. Reset the sample data and try again.');
+      setError(t('Could not open the demo workspace. Reset the sample data and try again.'));
     }
   };
 
   return (
     <div className="staff-theme staff-signin">
       <div className="staff-signin__hero">
-        <div className="staff-signin__badge">CINI</div>
-        <p className="staff-signin__tagline">Neonatal care monitoring</p>
-        <h1 className="staff-signin__title">Staff sign in</h1>
+        <div className="staff-signin__badge">{t('CINI')}</div>
+        <p className="staff-signin__tagline">{t('Neonatal care monitoring')}</p>
+        <h1 className="staff-signin__title">{t('Staff sign in')}</h1>
         <p className="staff-signin__desc">
-          Use your hospital account to access your assigned babies and connected devices.
+          {t('Use your hospital account to access your assigned babies and connected devices.')}
         </p>
       </div>
+
+      <LangSwitch />
 
       <DemoAccess role="staff" onUseDemo={handleDemoSignIn} busy={submitting} />
 
       <form className="staff-form" onSubmit={handleSubmit}>
         <label className="staff-field-label" htmlFor="staff-email">
-          Email or phone
+          {t('Email or phone')}
         </label>
         <div className="staff-input-wrap">
           <img src="/assets/staff/email-address.svg" alt="" width={22} height={22} />
@@ -64,7 +68,7 @@ export function StaffSignIn() {
             id="staff-email"
             type="text"
             className="staff-input"
-            placeholder="Email or phone number"
+            placeholder={t('Email or phone number')}
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             required
@@ -74,16 +78,16 @@ export function StaffSignIn() {
 
         <div className="staff-field-head" style={{ marginTop: 6 }}>
           <label className="staff-field-label" htmlFor="staff-password">
-            Password
+            {t('Password')}
           </label>
           <button
             type="button"
             className="staff-text-link"
             onClick={() =>
-              setHelpDialog('Password resets are managed by your hospital IT / NICU administrator.')
+              setHelpDialog(t('Password resets are managed by your hospital IT / NICU administrator.'))
             }
           >
-            Forgot password?
+            {t('Forgot password?')}
           </button>
         </div>
         <div className="staff-input-wrap">
@@ -92,7 +96,7 @@ export function StaffSignIn() {
             id="staff-password"
             type={showPassword ? 'text' : 'password'}
             className="staff-input"
-            placeholder="Enter your password"
+            placeholder={t('Enter your password')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -101,7 +105,7 @@ export function StaffSignIn() {
           <button
             type="button"
             className="staff-icon-btn"
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            aria-label={showPassword ? t('Hide password') : t('Show password')}
             onClick={() => setShowPassword((prev) => !prev)}
           >
             <img src="/assets/staff/show-password.svg" alt="" width={22} height={22} />
@@ -109,12 +113,12 @@ export function StaffSignIn() {
         </div>
 
         {error && (
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{error}</p>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{t(error)}</p>
         )}
 
         <div style={{ marginTop: 14 }}>
           <PillButton type="submit" variant="lime" size="lg" disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
+            {submitting ? t('Signing in…') : t('Sign in')}
           </PillButton>
         </div>
       </form>
@@ -122,13 +126,13 @@ export function StaffSignIn() {
       <div style={{ marginTop: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#6b6c76', fontSize: 13 }}>
           <img src="/assets/staff/authorized-staff-notice.svg" alt="" width={18} height={18} />
-          <span style={{ fontWeight: 500 }}>For authorized clinical staff only.</span>
+          <span style={{ fontWeight: 500 }}>{t('For authorized clinical staff only.')}</span>
         </div>
         <p style={{ margin: '10px 0 8px', fontSize: 13, lineHeight: '20px', color: '#6b6c76' }}>
-          Need access? Contact your NICU administrator.
+          {t('Need access? Contact your NICU administrator.')}
         </p>
         <p style={{ margin: '0 0 10px', fontSize: 13, color: '#6b6c76' }}>
-          Hospital admin? <a href="/admin/sign-in" style={{ color: '#101117', fontWeight: 600 }}>Admin sign in</a>
+          {t('Hospital admin?')}{' '}<a href="/admin/sign-in" style={{ color: '#101117', fontWeight: 600 }}>{t('Admin sign in')}</a>
         </p>
         <div style={{ display: 'flex', gap: 16 }}>
           <button
@@ -136,22 +140,22 @@ export function StaffSignIn() {
             className="staff-text-link"
             onClick={() =>
               setHelpDialog(
-                'CINI NICU workspace scopes access strictly to babies assigned to your clinical account.',
+                t('CINI NICU workspace scopes access strictly to babies assigned to your clinical account.'),
               )
             }
           >
-            Privacy
+            {t('Privacy')}
           </button>
           <button
             type="button"
             className="staff-text-link"
             onClick={() =>
               setHelpDialog(
-                'Sign in with the work email and password issued by your NICU administrator.',
+                t('Sign in with the work email and password issued by your NICU administrator.'),
               )
             }
           >
-            Sign-in help
+            {t('Sign-in help')}
           </button>
         </div>
       </div>
@@ -166,11 +170,11 @@ export function StaffSignIn() {
           <div className="care-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="care-sheet__handle" />
             <h2 className="care-sheet__title" style={{ fontSize: 20 }}>
-              NICU Sign-in Info
+              {t('NICU Sign-in Info')}
             </h2>
             <p className="care-sheet__helper">{helpDialog}</p>
             <PillButton variant="lime" onClick={() => setHelpDialog(null)}>
-              Got it
+              {t('Got it')}
             </PillButton>
           </div>
         </div>

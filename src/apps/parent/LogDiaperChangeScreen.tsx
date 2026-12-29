@@ -5,6 +5,7 @@ import { NOW, TimeField, timeError, timeLabelOf, type TimeValue } from '../../co
 import { useAppState } from '../../state/AppStateContext';
 import { BabyPicker } from './BabyParts';
 import './parent.css';
+import { t } from '../../i18n';
 
 export function LogDiaperChangeScreen() {
   const navigate = useNavigate();
@@ -25,22 +26,22 @@ export function LogDiaperChangeScreen() {
           <button
             type="button"
             className="parent-icon-circle"
-            aria-label="Back to home"
+            aria-label={t('Back to home')}
             onClick={() => navigate('/parent/home')}
           >
             <img src="/assets/parent/back.svg" alt="" width={20} height={20} />
           </button>
-          <h1 className="parent-back-row__title">Log a change</h1>
+          <h1 className="parent-back-row__title">{t('Log a change')}</h1>
           <span style={{ width: 48 }} aria-hidden="true" />
         </div>
         <Card variant="parent-sage">
           <div className="diaper-update-card">
-            <h2 className="diaper-update-card__headline">No baby yet</h2>
+            <h2 className="diaper-update-card__headline">{t('No baby yet')}</h2>
             <p className="diaper-update-card__body" style={{ color: '#70727a' }}>
-              Add a baby from Home before logging a change.
+              {t('Add a baby from Home before logging a change.')}
             </p>
             <PillButton variant="parent-lime" onClick={() => navigate('/parent/home')}>
-              Go to Home
+              {t('Go to Home')}
             </PillButton>
           </div>
         </Card>
@@ -68,25 +69,25 @@ export function LogDiaperChangeScreen() {
         <button
           type="button"
           className="parent-icon-circle"
-          aria-label="Back to diaper care"
+          aria-label={t('Back to diaper care')}
           onClick={() => navigate('/parent/diaper')}
         >
           <img src="/assets/parent/back.svg" alt="" width={20} height={20} />
         </button>
-        <h1 className="parent-back-row__title">Log a change</h1>
+        <h1 className="parent-back-row__title">{t('Log a change')}</h1>
         <span style={{ width: 48 }} aria-hidden="true" />
       </div>
 
       <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 18, flex: 1 }}>
         <BabyPicker babies={parentBabies} value={baby?.id ?? ''} onChange={setPickedId} />
 
-        <TimeField label="When was the diaper changed?" value={when} onChange={setWhen} />
+        <TimeField label={t('When was the diaper changed?')} value={when} onChange={setWhen} />
 
         <div>
           <p className="parent-field-label" style={{ fontSize: 16 }}>
-            Diaper type
+            {t('Diaper type')}
           </p>
-          <div className="parent-type-pills" role="radiogroup" aria-label="Diaper type">
+          <div className="parent-type-pills" role="radiogroup" aria-label={t('Diaper type')}>
             {(['Wet', 'Dirty', 'Both'] as const).map((type) => (
               <button
                 key={type}
@@ -98,7 +99,7 @@ export function LogDiaperChangeScreen() {
                 }`}
                 onClick={() => setDiaperType(type)}
               >
-                {type}
+                {t(type)}
               </button>
             ))}
           </div>
@@ -140,9 +141,9 @@ export function LogDiaperChangeScreen() {
               )}
             </span>
             <span>
-              <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>Skin checked</span>
+              <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{t('Skin checked')}</span>
               <span style={{ display: 'block', fontSize: 12, color: '#70727a' }}>
-                Record only after checking your baby.
+                {t('Record only after checking your baby.')}
               </span>
             </span>
           </label>
@@ -150,12 +151,12 @@ export function LogDiaperChangeScreen() {
 
         <div>
           <label className="parent-field-label" htmlFor="care-notes">
-            Notes (optional)
+            {t('Notes (optional)')}
           </label>
           <textarea
             id="care-notes"
             className="parent-textarea"
-            placeholder="Anything you’d like to remember…"
+            placeholder={t('Anything you’d like to remember…')}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
@@ -163,7 +164,7 @@ export function LogDiaperChangeScreen() {
 
         <div style={{ marginTop: 'auto' }}>
           <PillButton type="submit" variant="parent-lime" size="lg" disabled={!baby || Boolean(timeError(when))}>
-            Save change
+            {t('Save change')}
           </PillButton>
         </div>
       </form>

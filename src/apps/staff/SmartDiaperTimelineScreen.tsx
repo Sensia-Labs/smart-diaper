@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { StaffShell } from './StaffShell';
+import { t } from '../../i18n';
 
 export function SmartDiaperTimelineScreen() {
   const navigate = useNavigate();
@@ -72,27 +73,27 @@ export function SmartDiaperTimelineScreen() {
     });
     setSheetOpen(false);
     setSearchParams({});
-    setSavedNotice(`Saved · ${record.savedAt} by ${record.savedBy}`);
+    setSavedNotice(t('Saved · {0} by {1}', record.savedAt, record.savedBy));
   };
 
   const markerEvents = babyPoints.filter((p) => p.marker);
 
   return (
-    <StaffShell title="Smart Diaper" activeTab="dashboard" showBabyPill>
+    <StaffShell title={t('Smart Diaper')} activeTab="dashboard" showBabyPill>
       <Card variant="staff">
         <div className="timeline-card">
           <div className="timeline-card__head">
-            <h2 className="timeline-card__title">Moisture timeline</h2>
+            <h2 className="timeline-card__title">{t('Moisture timeline')}</h2>
             <span className="timeline-card__pill">24h</span>
           </div>
-          <p className="timeline-card__caption">Relative moisture · not a clinical measure</p>
+          <p className="timeline-card__caption">{t('Relative moisture · not a clinical measure')}</p>
 
           <svg
             viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
             width="100%"
             height="100"
             role="img"
-            aria-label="24-hour relative moisture trend chart"
+            aria-label={t('24-hour relative moisture trend chart')}
             style={{ display: 'block', overflow: 'visible' }}
           >
             <line x1="0" y1="88" x2="360" y2="88" stroke="#e9e9ed" strokeWidth="1" />
@@ -105,7 +106,7 @@ export function SmartDiaperTimelineScreen() {
             )}
             {!chartGeometry.linePath && (
               <text x="180" y="54" textAnchor="middle" fontSize="13" fill="#6b6c76">
-                No moisture readings yet
+                {t('No moisture readings yet')}
               </text>
             )}
             {chartGeometry.coords.map((pt, idx) => {
@@ -153,7 +154,7 @@ export function SmartDiaperTimelineScreen() {
               return (
                 <div key={ev.id} className={cls}>
                   <img src={iconSrc} alt="" width={16} height={16} />
-                  <span>{ev.markerLabel}</span>
+                  <span>{t(ev.markerLabel ?? '')}</span>
                 </div>
               );
             })}
@@ -179,11 +180,11 @@ export function SmartDiaperTimelineScreen() {
         leadingIcon={<img src="/assets/staff/care-check.svg" alt="" width={22} height={22} />}
         onClick={openSheet}
       >
-        Confirm Check / Change
+        {t('Confirm Check / Change')}
       </PillButton>
 
       <PillButton variant="outline" onClick={() => navigate('/staff/dashboard')}>
-        Back to Baby dashboard
+        {t('Back to Baby dashboard')}
       </PillButton>
 
       {sheetOpen && (
@@ -198,35 +199,35 @@ export function SmartDiaperTimelineScreen() {
             <div className="care-sheet__handle" />
             <div className="care-sheet__top">
               <h2 id="confirm-care-title" className="care-sheet__title">
-                Confirm care
+                {t('Confirm care')}
               </h2>
               <button
                 type="button"
                 className="staff-icon-btn"
-                aria-label="Close care sheet"
+                aria-label={t('Close care sheet')}
                 onClick={closeSheet}
               >
                 <img src="/assets/staff/close.svg" alt="" width={24} height={24} />
               </button>
             </div>
-            <p className="care-sheet__helper">Record completed care only.</p>
+            <p className="care-sheet__helper">{t('Record completed care only.')}</p>
 
             {[
               {
                 id: 'changed',
-                label: 'Diaper changed',
+                label: t('Diaper changed'),
                 checked: diaperChanged,
                 toggle: () => setDiaperChanged((v) => !v),
               },
               {
                 id: 'checked',
-                label: 'Diaper checked',
+                label: t('Diaper checked'),
                 checked: diaperChecked,
                 toggle: () => setDiaperChecked((v) => !v),
               },
               {
                 id: 'skin',
-                label: 'Skin integrity inspected',
+                label: t('Skin integrity inspected'),
                 checked: skinInspected,
                 toggle: () => setSkinInspected((v) => !v),
               },
@@ -251,7 +252,7 @@ export function SmartDiaperTimelineScreen() {
             ))}
 
             <p className="care-sheet__record-meta">
-              Baby {authorizedBaby?.id} · recorded on save
+              {t('Baby {0} · recorded on save', authorizedBaby?.id)}
             </p>
 
             <PillButton
@@ -262,7 +263,7 @@ export function SmartDiaperTimelineScreen() {
               }
               onClick={handleSave}
             >
-              Save &amp; Timestamp
+              {t('Save & Timestamp')}
             </PillButton>
           </div>
         </div>

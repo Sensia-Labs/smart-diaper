@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { StaffShell } from './StaffShell';
+import { t } from '../../i18n';
 
 export function AlertCenterScreen() {
   const { authorizedBabies, alerts, activeAlertCount, acknowledgeAlert } = useAppState();
@@ -17,8 +18,8 @@ export function AlertCenterScreen() {
   const resolvedAlerts = scopedAlerts.filter((a) => a.status === 'resolved');
 
   return (
-    <StaffShell title="Alert center" activeTab="alerts" showBabyPill>
-      <div className="segmented-control" role="tablist" aria-label="Alert filter">
+    <StaffShell title={t('Alert center')} activeTab="alerts" showBabyPill>
+      <div className="segmented-control" role="tablist" aria-label={t('Alert filter')}>
         <button
           type="button"
           role="tab"
@@ -28,7 +29,7 @@ export function AlertCenterScreen() {
           }`}
           onClick={() => setSegment('active')}
         >
-          Active ({activeAlertCount})
+          {t('Active ({0})', activeAlertCount)}
         </button>
         <button
           type="button"
@@ -39,20 +40,20 @@ export function AlertCenterScreen() {
           }`}
           onClick={() => setSegment('resolved')}
         >
-          Resolved
+          {t('Resolved')}
         </button>
       </div>
 
       {segment === 'active' ? (
         <>
           <div className="staff-section-row">
-            <h2 className="staff-section-label staff-section-label--attn">CARE / HUMIDITY</h2>
-            <p className="staff-section-count">{careActive.length} active</p>
+            <h2 className="staff-section-label staff-section-label--attn">{t('CARE / HUMIDITY')}</h2>
+            <p className="staff-section-count">{t('{0} active', careActive.length)}</p>
           </div>
           {careActive.length === 0 ? (
             <Card variant="staff">
               <div style={{ padding: 18, color: '#6b6c76', fontSize: 14 }}>
-                No active care alerts.
+                {t('No active care alerts.')}
               </div>
             </Card>
           ) : (
@@ -62,17 +63,16 @@ export function AlertCenterScreen() {
                   <div className="alert-card__top">
                     <span className="alert-badge alert-badge--care">
                       <img src="/assets/staff/attention.svg" alt="" width={16} height={16} />
-                      <span>CARE</span>
+                      <span>{t('CARE')}</span>
                     </span>
                     <span className="alert-card__time staff-mono">{a.raisedAt}</span>
                   </div>
-                  <h3 className="alert-card__title">{a.title}</h3>
-                  <p className="alert-card__detail">{a.detail}</p>
-                  <p className="alert-card__meta">{a.meta}</p>
+                  <h3 className="alert-card__title">{t(a.title)}</h3>
+                  <p className="alert-card__detail">{t(a.detail)}</p>
+                  <p className="alert-card__meta">{t(a.meta)}</p>
                   {a.acknowledgedBy && (
                     <p className="alert-card__ack-receipt">
-                      Acknowledged by {a.acknowledgedBy} at {a.acknowledgedAt} · Still active until
-                      care is recorded
+                      {t('Acknowledged by {0} at {1} · Still active until care is recorded', a.acknowledgedBy, a.acknowledgedAt)}
                     </p>
                   )}
                   <PillButton
@@ -80,7 +80,7 @@ export function AlertCenterScreen() {
                     size="compact"
                     onClick={() => acknowledgeAlert(a.id)}
                   >
-                    {a.acknowledgedBy ? 'Acknowledge again' : 'Acknowledge'}
+                    {a.acknowledgedBy ? t('Acknowledge again') : t('Acknowledge')}
                   </PillButton>
                 </div>
               </Card>
@@ -88,13 +88,13 @@ export function AlertCenterScreen() {
           )}
 
           <div className="staff-section-row" style={{ marginTop: 6 }}>
-            <h2 className="staff-section-label">TECHNICAL / CONNECTIVITY</h2>
-            <p className="staff-section-count">{techActive.length} active</p>
+            <h2 className="staff-section-label">{t('TECHNICAL / CONNECTIVITY')}</h2>
+            <p className="staff-section-count">{t('{0} active', techActive.length)}</p>
           </div>
           {techActive.length === 0 ? (
             <Card variant="staff">
               <div style={{ padding: 18, color: '#6b6c76', fontSize: 14 }}>
-                No active technical alerts.
+                {t('No active technical alerts.')}
               </div>
             </Card>
           ) : (
@@ -104,17 +104,16 @@ export function AlertCenterScreen() {
                   <div className="alert-card__top">
                     <span className="alert-badge alert-badge--tech">
                       <img src="/assets/staff/bluetooth-warning.svg" alt="" width={16} height={16} />
-                      <span>TECHNICAL</span>
+                      <span>{t('TECHNICAL')}</span>
                     </span>
                     <span className="alert-card__time staff-mono">{a.raisedAt}</span>
                   </div>
-                  <h3 className="alert-card__title">{a.title}</h3>
-                  <p className="alert-card__detail">{a.detail}</p>
-                  <p className="alert-card__meta">{a.meta}</p>
+                  <h3 className="alert-card__title">{t(a.title)}</h3>
+                  <p className="alert-card__detail">{t(a.detail)}</p>
+                  <p className="alert-card__meta">{t(a.meta)}</p>
                   {a.acknowledgedBy && (
                     <p className="alert-card__ack-receipt">
-                      Acknowledged by {a.acknowledgedBy} at {a.acknowledgedAt} · Still active until
-                      connection clears
+                      {t('Acknowledged by {0} at {1} · Still active until connection clears', a.acknowledgedBy, a.acknowledgedAt)}
                     </p>
                   )}
                   <PillButton
@@ -122,7 +121,7 @@ export function AlertCenterScreen() {
                     size="compact"
                     onClick={() => acknowledgeAlert(a.id)}
                   >
-                    {a.acknowledgedBy ? 'Acknowledge again' : 'Acknowledge'}
+                    {a.acknowledgedBy ? t('Acknowledge again') : t('Acknowledge')}
                   </PillButton>
                 </div>
               </Card>
@@ -130,14 +129,13 @@ export function AlertCenterScreen() {
           )}
 
           <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: '19px', color: '#6b6c76' }}>
-            Acknowledging records receipt; it does not resolve an alert or replace a bedside check.
+            {t('Acknowledging records receipt; it does not resolve an alert or replace a bedside check.')}
           </p>
         </>
       ) : resolvedAlerts.length === 0 ? (
         <Card variant="staff">
           <div style={{ padding: 20, color: '#6b6c76', fontSize: 14 }}>
-            No resolved alerts yet. Recording completed care or restoring sensor connectivity resolves
-            active alerts.
+            {t('No resolved alerts yet. Recording completed care or restoring sensor connectivity resolves active alerts.')}
           </div>
         </Card>
       ) : (
@@ -151,13 +149,13 @@ export function AlertCenterScreen() {
                   }`}
                 >
                   <img src="/assets/staff/normal.svg" alt="" width={16} height={16} />
-                  <span>{a.family === 'care' ? 'CARE' : 'TECHNICAL'} · RESOLVED</span>
+                  <span>{t('{0} · RESOLVED', t(a.family === 'care' ? 'CARE' : 'TECHNICAL'))}</span>
                 </span>
                 <span className="alert-card__time staff-mono">{a.resolvedAt ?? a.raisedAt}</span>
               </div>
-              <h3 className="alert-card__title">{a.title}</h3>
-              <p className="alert-card__detail">{a.detail}</p>
-              <p className="alert-card__meta">{a.meta}</p>
+              <h3 className="alert-card__title">{t(a.title)}</h3>
+              <p className="alert-card__detail">{t(a.detail)}</p>
+              <p className="alert-card__meta">{t(a.meta)}</p>
             </div>
           </Card>
         ))

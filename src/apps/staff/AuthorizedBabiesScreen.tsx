@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, StatusChip } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { StaffShell } from './StaffShell';
+import { t } from '../../i18n';
 
 export function AuthorizedBabiesScreen() {
   const navigate = useNavigate();
@@ -43,10 +44,10 @@ export function AuthorizedBabiesScreen() {
     const hasTech = babyAlerts.some((a) => a.family === 'technical');
     const attentionSummary =
       hasCare && hasTech
-        ? 'Care + technical attention'
+        ? t('Care + technical attention')
         : hasCare
-        ? 'Care attention needed'
-        : 'Technical attention needed';
+        ? t('Care attention needed')
+        : t('Technical attention needed');
 
     const diaperAttention = diaper?.moistureLevel === 'high';
 
@@ -56,7 +57,7 @@ export function AuthorizedBabiesScreen() {
           type="button"
           className="baby-card-btn"
           onClick={() => openBaby(babyId)}
-          aria-label={`Open dashboard for ${babyId}`}
+          aria-label={t('Open dashboard for {0}', babyId)}
         >
           <div className="baby-card__top">
             <h2 className="baby-card__id">{babyId}</h2>
@@ -69,7 +70,7 @@ export function AuthorizedBabiesScreen() {
             />
           </div>
           <p className="baby-card__meta">
-            Gestational age &nbsp;{weeks}w + {days}d
+            {t('Gestational age  {0}w + {1}d', weeks, days)}
           </p>
           {pinned && babyAlerts.length > 0 && (
             <p className="baby-card__attn-line">{attentionSummary}</p>
@@ -77,18 +78,18 @@ export function AuthorizedBabiesScreen() {
 
           <div className="baby-card__chips">
             <div className="baby-card__chip-col">
-              <span className="baby-card__chip-label">Diaper</span>
+              <span className="baby-card__chip-label">{t('Diaper')}</span>
               <StatusChip
                 tone={diaperAttention ? 'attention' : 'normal'}
                 iconSrc={
                   diaperAttention ? '/assets/staff/attention.svg' : '/assets/staff/normal.svg'
                 }
-                label={diaperAttention ? 'Check' : 'Dry'}
+                label={diaperAttention ? t('Check') : t('Dry')}
                 fullGrid
               />
             </div>
             <div className="baby-card__chip-col">
-              <span className="baby-card__chip-label">Temp</span>
+              <span className="baby-card__chip-label">{t('Temp')}</span>
               <StatusChip
                 tone="normal"
                 iconSrc="/assets/staff/normal.svg"
@@ -98,7 +99,7 @@ export function AuthorizedBabiesScreen() {
               />
             </div>
             <div className="baby-card__chip-col">
-              <span className="baby-card__chip-label">SpO2</span>
+              <span className="baby-card__chip-label">{t('SpO2')}</span>
               <StatusChip
                 tone="normal"
                 iconSrc="/assets/staff/normal.svg"
@@ -115,8 +116,8 @@ export function AuthorizedBabiesScreen() {
 
   return (
     <StaffShell
-      title="Authorized babies"
-      subtitle="Your authorized care list"
+      title={t('Authorized babies')}
+      subtitle={t('Your authorized care list')}
       activeTab="dashboard"
       showBabyPill={false}
     >
@@ -125,8 +126,8 @@ export function AuthorizedBabiesScreen() {
         <input
           type="search"
           className="staff-search__input"
-          placeholder="Search baby ID"
-          aria-label="Search baby ID"
+          placeholder={t('Search baby ID')}
+          aria-label={t('Search baby ID')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -136,11 +137,10 @@ export function AuthorizedBabiesScreen() {
         <>
           <div className="staff-section-row">
             <h2 className="staff-section-label staff-section-label--attn">
-              PINNED • NEEDS ATTENTION
+              {t('PINNED • NEEDS ATTENTION')}
             </h2>
             <p className="staff-section-count">
-              {pinnedBabies.length} {pinnedBabies.length === 1 ? 'baby' : 'babies'} ·{' '}
-              {pinnedAlertCount} active {pinnedAlertCount === 1 ? 'alert' : 'alerts'}
+              {t('{0} {1} · {2} active {3}', pinnedBabies.length, pinnedBabies.length === 1 ? t('baby') : t('babies'), pinnedAlertCount, pinnedAlertCount === 1 ? t('alert') : t('alerts'))}
             </p>
           </div>
           {pinnedBabies.map((b) =>
@@ -150,7 +150,7 @@ export function AuthorizedBabiesScreen() {
       )}
 
       <div className="staff-section-row">
-        <h2 className="staff-section-label">OTHER AUTHORIZED BABIES</h2>
+        <h2 className="staff-section-label">{t('OTHER AUTHORIZED BABIES')}</h2>
       </div>
 
       {otherBabies.length > 0 ? (
@@ -161,8 +161,8 @@ export function AuthorizedBabiesScreen() {
         <Card variant="staff">
           <div style={{ padding: 20, color: '#6b6c76', fontSize: 14 }}>
             {query.trim()
-              ? `No authorized babies match "${query}".`
-              : 'No other authorized babies.'}
+              ? t('No authorized babies match "{0}".', query)
+              : t('No other authorized babies.')}
           </div>
         </Card>
       )}

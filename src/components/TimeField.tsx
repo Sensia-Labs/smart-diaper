@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import './time-field.css';
+import { t } from '../i18n';
 
 export interface TimeValue {
   day: 'today' | 'yesterday';
@@ -23,13 +24,13 @@ function nowHHMM(): string {
 
 /** Display label stored with the entry: "3:39 PM" or "Yesterday, 11:20 PM". */
 export function timeLabelOf(value: TimeValue): string {
-  const t = to12(value.time ?? nowHHMM());
-  return value.day === 'yesterday' ? `Yesterday, ${t}` : t;
+  const time = to12(value.time ?? nowHHMM());
+  return value.day === 'yesterday' ? `Yesterday, ${time}` : time;
 }
 
 /** A time later than now, today, cannot be logged. */
 export function timeError(value: TimeValue): string | null {
-  if (value.day === 'today' && value.time && value.time > nowHHMM()) return 'That time is later than now. Choose an earlier time or Yesterday.';
+  if (value.day === 'today' && value.time && value.time > nowHHMM()) return t('That time is later than now. Choose an earlier time or Yesterday.');
   return null;
 }
 
@@ -40,12 +41,12 @@ export function TimeField({ label, value, onChange }: { label: string; value: Ti
     <div className="tf">
       <label className="parent-field-label tf__label" htmlFor={id}>{label}</label>
       <div className="tf__row">
-        <div className="tf__seg" role="radiogroup" aria-label="Day">
+        <div className="tf__seg" role="radiogroup" aria-label={t('Day')}>
           {(['today', 'yesterday'] as const).map((d) => (
             <button key={d} type="button" role="radio" aria-checked={value.day === d}
               className={value.day === d ? 'is-on' : ''}
               onClick={() => onChange({ day: d, time: d === 'yesterday' && value.time === null ? nowHHMM() : value.time })}>
-              {d === 'today' ? 'Today' : 'Yesterday'}
+              {d === 'today' ? t('Today') : t('Yesterday')}
             </button>
           ))}
         </div>
@@ -57,8 +58,8 @@ export function TimeField({ label, value, onChange }: { label: string; value: Ti
       </div>
       <div className="tf__foot">
         {value.time === null && value.day === 'today'
-          ? <span className="tf__hint">Now · tap the time to change it</span>
-          : <button type="button" className="tf__now" onClick={() => onChange(NOW)}>Use the current time</button>}
+          ? <span className="tf__hint">{t('Now · tap the time to change it')}</span>
+          : <button type="button" className="tf__now" onClick={() => onChange(NOW)}>{t('Use the current time')}</button>}
       </div>
       {error && <p id={`${id}-err`} className="tf__error" role="alert">{error}</p>}
     </div>

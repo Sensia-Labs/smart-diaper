@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import './parent.css';
+import { t } from '../../i18n';
 
 export function ParentOnboardingOneScreen() {
   const navigate = useNavigate();
@@ -7,14 +8,14 @@ export function ParentOnboardingOneScreen() {
   return (
     <div className="parent-theme parent-onboarding">
       <div className="parent-onboarding__top">
-        <p className="parent-onboarding__brand">cini / for parents</p>
+        <p className="parent-onboarding__brand">{t('cini / for parents')}</p>
         <p className="parent-onboarding__step">01 / 02</p>
       </div>
 
       <div className="parent-onboarding__art">
         <img
           src="/assets/parent/onboarding-care-close.svg"
-          alt="Parent holding baby"
+          alt={t('Parent holding baby')}
           width={365}
           height={354}
         />
@@ -22,11 +23,11 @@ export function ParentOnboardingOneScreen() {
 
       <div>
         <h1 className="parent-onboarding__title">
-          Care starts with
-          <br />a little connection.
+          {t('Care starts with')}
+          <br />{t('a little connection.')}
         </h1>
         <p className="parent-onboarding__desc">
-          Stay close to your baby’s everyday care, even when life gets busy.
+          {t('Stay close to your baby’s everyday care, even when life gets busy.')}
         </p>
 
         <div className="parent-progress-dots" aria-hidden="true">
@@ -40,12 +41,12 @@ export function ParentOnboardingOneScreen() {
             className="parent-skip-btn"
             onClick={() => navigate('/parent/sign-in')}
           >
-            Skip
+            {t('Skip')}
           </button>
           <button
             type="button"
             className="parent-next-btn"
-            aria-label="Next onboarding step"
+            aria-label={t('Next onboarding step')}
             onClick={() => navigate('/parent/onboarding-2')}
           >
             <img src="/assets/parent/arrow-white.svg" alt="" width={24} height={24} />
@@ -62,7 +63,7 @@ export function ParentOnboardingTwoScreen() {
   return (
     <div className="parent-theme parent-onboarding">
       <div className="parent-onboarding__top">
-        <p className="parent-onboarding__brand">cini / for parents</p>
+        <p className="parent-onboarding__brand">{t('cini / for parents')}</p>
         <p className="parent-onboarding__step">02 / 02</p>
       </div>
 
@@ -71,7 +72,7 @@ export function ParentOnboardingTwoScreen() {
         <div style={{ position: 'relative', width: 365, height: 354 }}>
           <img
             src="/assets/parent/p03/frame.svg"
-            alt="Connected diaper sensor and parent phone"
+            alt={t('Connected diaper sensor and parent phone')}
             width={365}
             height={354}
             style={{ position: 'absolute', inset: 0 }}
@@ -117,12 +118,12 @@ export function ParentOnboardingTwoScreen() {
 
       <div>
         <h1 className="parent-onboarding__title">
-          Small updates.
+          {t('Small updates.')}
           <br />
-          More peace of mind.
+          {t('More peace of mind.')}
         </h1>
         <p className="parent-onboarding__desc">
-          Connect your diaper sensor and keep your family’s care moments together.
+          {t('Connect your diaper sensor and keep your family’s care moments together.')}
         </p>
 
         <div className="parent-progress-dots" aria-hidden="true">
@@ -136,12 +137,12 @@ export function ParentOnboardingTwoScreen() {
             className="parent-skip-btn"
             onClick={() => navigate('/parent/sign-in')}
           >
-            Skip
+            {t('Skip')}
           </button>
           <button
             type="button"
             className="parent-next-btn"
-            aria-label="Continue to parent sign in"
+            aria-label={t('Continue to parent sign in')}
             onClick={() => navigate('/parent/sign-in')}
           >
             <img src="/assets/parent/arrow-white.svg" alt="" width={24} height={24} />

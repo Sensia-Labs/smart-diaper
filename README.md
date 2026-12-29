@@ -191,6 +191,11 @@ VITE_API_URL=http://localhost:4000/api
 > localStorage (see `src/api/demo.ts`). Use demo mode for showcases only —
 > its passwords are stored in plain text in the browser.
 
+> **Language.** The app is available in French and English (switch on the first
+> screen, the sign-in screens and the profile/account menus). Wrap new interface
+> text in `t('English text')` and add the French in `src/i18n/fr.ts`. Always save
+> data in English: it is translated on display. The landing page is not translated.
+
 Production build: `npm run build` (outputs `dist/`).
 
 ---

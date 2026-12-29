@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Card, PillButton, StatusChip } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { StaffShell } from './StaffShell';
+import { t } from '../../i18n';
 
 interface PairingModalState {
   deviceType: 'diaper' | 'garment';
@@ -33,7 +34,7 @@ export function DevicesPairingScreen() {
   };
 
   return (
-    <StaffShell title="Devices &amp; pairing" activeTab="devices" showBabyPill>
+    <StaffShell title={t('Devices & pairing')} activeTab="devices" showBabyPill>
       {/* Smart Diaper Module card */}
       <Card variant="staff">
         <div className="device-card">
@@ -42,7 +43,7 @@ export function DevicesPairingScreen() {
               <img src="/assets/staff/smart-diaper-module.svg" alt="" width={30} height={30} />
             </div>
             <div>
-              <h2 className="device-card__name">Smart Diaper Module</h2>
+              <h2 className="device-card__name">{t('Smart Diaper Module')}</h2>
               <StatusChip
                 tone={diaper?.connected ? 'normal' : 'neutral'}
                 iconSrc={
@@ -52,7 +53,7 @@ export function DevicesPairingScreen() {
                 }
                 iconWidth={17}
                 iconHeight={17}
-                label={diaper?.connected ? 'Connected' : 'Disconnected'}
+                label={diaper?.connected ? t('Connected') : t('Disconnected')}
               />
             </div>
           </div>
@@ -61,16 +62,16 @@ export function DevicesPairingScreen() {
 
           <div className="device-metrics">
             <div>
-              <p className="device-metric__label">BLE signal</p>
+              <p className="device-metric__label">{t('BLE signal')}</p>
               <div className="device-metric__value">
                 <img src="/assets/staff/ble-signal-ok.svg" alt="" width={23} height={23} />
                 <span className="staff-mono">
-                  {diaper?.bleRssiDbm != null ? `−${Math.abs(diaper.bleRssiDbm)} dBm` : 'Unavailable'}
+                  {diaper?.bleRssiDbm != null ? `−${Math.abs(diaper.bleRssiDbm)} dBm` : t('Unavailable')}
                 </span>
               </div>
             </div>
             <div>
-              <p className="device-metric__label">Battery</p>
+              <p className="device-metric__label">{t('Battery')}</p>
               <div className="device-metric__value">
                 <span className="staff-mono" style={{ fontSize: 18 }}>
                   {diaper ? `${diaper.batteryPct}%` : '—'}
@@ -80,7 +81,7 @@ export function DevicesPairingScreen() {
           </div>
 
           <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#6b6c76' }}>
-            {diaper ? `${diaper.id} · Synced ${diaper.lastSync || '—'}` : 'No diaper sensor paired yet'}
+            {diaper ? t('{0} · Synced {1}', diaper.id, diaper.lastSync || '—') : t('No diaper sensor paired yet')}
           </p>
 
           <PillButton
@@ -91,7 +92,7 @@ export function DevicesPairingScreen() {
             }
             onClick={() => openPairConfirm('diaper', diaper?.id ?? '')}
           >
-            Pair / Swap Sensor
+            {t('Pair / Swap Sensor')}
           </PillButton>
         </div>
       </Card>
@@ -108,7 +109,7 @@ export function DevicesPairingScreen() {
               <img src="/assets/staff/smart-garment.svg" alt="" width={30} height={30} />
             </div>
             <div>
-              <h2 className="device-card__name">Smart Garment</h2>
+              <h2 className="device-card__name">{t('Smart Garment')}</h2>
               <StatusChip
                 tone={garment?.connected ? 'normal' : 'neutral'}
                 iconSrc={
@@ -118,7 +119,7 @@ export function DevicesPairingScreen() {
                 }
                 iconWidth={17}
                 iconHeight={17}
-                label={garment?.connected ? 'Connected' : 'Disconnected'}
+                label={garment?.connected ? t('Connected') : t('Disconnected')}
               />
             </div>
           </div>
@@ -127,7 +128,7 @@ export function DevicesPairingScreen() {
 
           <div className="device-metrics">
             <div>
-              <p className="device-metric__label">BLE signal</p>
+              <p className="device-metric__label">{t('BLE signal')}</p>
               <div className="device-metric__value">
                 <img
                   src={
@@ -140,19 +141,19 @@ export function DevicesPairingScreen() {
                   height={23}
                 />
                 <span style={{ fontSize: 15, fontWeight: 500 }}>
-                  {garment?.connected ? '−60 dBm' : 'Unavailable'}
+                  {garment?.connected ? '−60 dBm' : t('Unavailable')}
                 </span>
               </div>
             </div>
             <div>
-              <p className="device-metric__label">Battery</p>
+              <p className="device-metric__label">{t('Battery')}</p>
               <div className="device-metric__value">
                 <span style={{ fontSize: 14, fontWeight: 500, color: '#6b6c76' }}>
                   {!garment
                     ? '—'
                     : garment.connected
                     ? `${garment.batteryPct}%`
-                    : `${garment.batteryPct}% · last known`}
+                    : t('{0}% · last known', garment.batteryPct)}
                 </span>
               </div>
             </div>
@@ -160,8 +161,8 @@ export function DevicesPairingScreen() {
 
           <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#6b6c76' }}>
             {!garment
-              ? 'No smart garment paired yet'
-              : `${garment.id} · ${garment.connected ? 'Synced' : 'Last seen'} ${garment.lastSeen || '—'}`}
+              ? t('No smart garment paired yet')
+              : `${garment.id} · ${garment.connected ? t('Synced') : t('Last seen')} ${garment.lastSeen || '—'}`}
           </p>
 
           <PillButton
@@ -172,7 +173,7 @@ export function DevicesPairingScreen() {
             }
             onClick={() => openPairConfirm('garment', garment?.id ?? '')}
           >
-            Pair / Swap Sensor
+            {t('Pair / Swap Sensor')}
           </PillButton>
         </div>
       </Card>
@@ -189,10 +190,10 @@ export function DevicesPairingScreen() {
           />
           <div>
             <p className="notice-card__title" style={{ color: '#6b6c76' }}>
-              Pair at the bedside
+              {t('Pair at the bedside')}
             </p>
             <p className="notice-card__body">
-              Verify baby ID and sensor label before assigning or swapping a sensor.
+              {t('Verify baby ID and sensor label before assigning or swapping a sensor.')}
             </p>
           </div>
         </div>
@@ -210,29 +211,29 @@ export function DevicesPairingScreen() {
             <div className="care-sheet__handle" />
             <div className="care-sheet__top">
               <h2 id="pairing-confirm-title" className="care-sheet__title">
-                Confirm bedside pairing
+                {t('Confirm bedside pairing')}
               </h2>
               <button
                 type="button"
                 className="staff-icon-btn"
-                aria-label="Close pairing dialog"
+                aria-label={t('Close pairing dialog')}
                 onClick={() => setPairingModal(null)}
               >
                 <img src="/assets/staff/close.svg" alt="" width={24} height={24} />
               </button>
             </div>
             <p className="care-sheet__helper">
-              Verify the baby ID and physical sensor label before confirming.
+              {t('Verify the baby ID and physical sensor label before confirming.')}
             </p>
 
             <div className="care-check-row" style={{ justifyContent: 'space-between' }}>
-              <span style={{ color: '#6b6c76', fontSize: 14 }}>Baby ID</span>
+              <span style={{ color: '#6b6c76', fontSize: 14 }}>{t('Baby ID')}</span>
               <strong className="staff-mono" style={{ fontSize: 15 }}>
                 {authorizedBaby.id}
               </strong>
             </div>
             <div className="care-check-row" style={{ justifyContent: 'space-between' }}>
-              <span style={{ color: '#6b6c76', fontSize: 14 }}>Sensor label</span>
+              <span style={{ color: '#6b6c76', fontSize: 14 }}>{t('Sensor label')}</span>
               <strong className="staff-mono" style={{ fontSize: 15 }}>
                 {pairingModal.candidateId}
               </strong>
@@ -249,7 +250,7 @@ export function DevicesPairingScreen() {
                 setPairingModal(null);
               }}
             >
-              Confirm Pair / Swap
+              {t('Confirm Pair / Swap')}
             </PillButton>
           </div>
         </div>

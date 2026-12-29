@@ -3,6 +3,7 @@ import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { ParentShell } from './ParentShell';
 import { BabyStatus } from './BabyParts';
+import { t } from '../../i18n';
 
 export function ParentDiaperCareScreen() {
   const navigate = useNavigate();
@@ -11,18 +12,18 @@ export function ParentDiaperCareScreen() {
   return (
     <ParentShell activeTab="diaper">
       <div>
-        <h1 className="parent-greeting">Diaper care</h1>
+        <h1 className="parent-greeting">{t('Diaper care')}</h1>
         <p className="parent-subtitle">
-          {parentBabies.length ? 'Little check-ins. More comfortable moments.' : 'Add a baby to start logging diaper care.'}
+          {parentBabies.length ? t('Little check-ins. More comfortable moments.') : t('Add a baby to start logging diaper care.')}
         </p>
       </div>
 
       {parentBabies.length === 0 && (
         <Card variant="parent-sage">
           <div className="diaper-update-card">
-            <h2 className="diaper-update-card__headline">No baby yet</h2>
-            <p className="diaper-update-card__body" style={{ color: '#70727a' }}>Add your first baby from Home to begin.</p>
-            <PillButton variant="parent-lime" size="lg" onClick={() => navigate('/parent/home')}>Go to Home</PillButton>
+            <h2 className="diaper-update-card__headline">{t('No baby yet')}</h2>
+            <p className="diaper-update-card__body" style={{ color: '#70727a' }}>{t('Add your first baby from Home to begin.')}</p>
+            <PillButton variant="parent-lime" size="lg" onClick={() => navigate('/parent/home')}>{t('Go to Home')}</PillButton>
           </div>
         </Card>
       )}
@@ -40,25 +41,25 @@ export function ParentDiaperCareScreen() {
             </div>
             <dl className="baby-card__facts">
               {baby.moistureDetected && (
-                <div><dt>Moisture detected</dt><dd>{baby.moistureDetectedAt}</dd></div>
+                <div><dt>{t('Moisture detected')}</dt><dd>{t(baby.moistureDetectedAt)}</dd></div>
               )}
-              <div><dt>Last changed</dt><dd>{lastAt || 'Not logged yet'}</dd></div>
-              <div><dt>Changes today</dt><dd>{baby.diaperChangesToday}</dd></div>
+              <div><dt>{t('Last changed')}</dt><dd>{t(lastAt || 'Not logged yet')}</dd></div>
+              <div><dt>{t('Changes today')}</dt><dd>{baby.diaperChangesToday}</dd></div>
               <div>
-                <dt>Device</dt>
+                <dt>{t('Device')}</dt>
                 <dd>
                   {baby.diaperConnected
-                    ? `Battery ${baby.diaperBatteryPct}%`
-                    : <button type="button" className="parent-section-link baby-card__link" onClick={() => navigate('/parent/profile')}>Connect in Profile</button>}
+                    ? t('Battery {0}%', baby.diaperBatteryPct)
+                    : <button type="button" className="parent-section-link baby-card__link" onClick={() => navigate('/parent/profile')}>{t('Connect in Profile')}</button>}
                 </dd>
               </div>
             </dl>
             <PillButton
               variant="parent-lime"
-              aria-label={`Log a diaper change for ${baby.name}`}
+              aria-label={t('Log a diaper change for {0}', baby.name)}
               onClick={() => navigate(`/parent/log-change?baby=${encodeURIComponent(baby.id)}`)}
             >
-              Log a diaper change
+              {t('Log a diaper change')}
             </PillButton>
           </Card>
         );
@@ -66,7 +67,7 @@ export function ParentDiaperCareScreen() {
 
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, color: '#70727a', fontSize: 13 }}>
         <img src="/assets/parent/info.svg" alt="" width={17} height={17} style={{ marginTop: 2 }} />
-        <span>Sensor updates support your care routine. Always check your baby directly.</span>
+        <span>{t('Sensor updates support your care routine. Always check your baby directly.')}</span>
       </div>
     </ParentShell>
   );

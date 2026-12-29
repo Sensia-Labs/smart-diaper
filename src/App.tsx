@@ -34,6 +34,7 @@ import { AuthFrame } from './components/AuthFrame';
 import { AdminConsole } from './apps/admin/AdminConsole';
 import { AdminSignIn } from './apps/admin/AdminSignIn';
 import { useIsDesktop } from './hooks/useIsDesktop';
+import { useLang } from './i18n';
 
 // Screens that have a desktop layout (sidebar + wide content). Sign-in, onboarding
 // and single-form screens stay as a centered phone-width card on desktop.
@@ -199,14 +200,22 @@ function AppShell() {
 // In the installed iOS / Android app, "/" opens the role chooser, not the marketing page.
 const isNativeApp = Capacitor.isNativePlatform();
 
+/** Redrawn from scratch when the language changes; signed-in state lives above. */
+function LocalizedRoutes() {
+  const lang = useLang();
+  return (
+    <Routes key={lang}>
+      <Route path="/" element={isNativeApp ? <AppStart /> : <LandingPage />} />
+      <Route path="*" element={<AppShell />} />
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
     <AppStateProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={isNativeApp ? <AppStart /> : <LandingPage />} />
-          <Route path="*" element={<AppShell />} />
-        </Routes>
+        <LocalizedRoutes />
       </BrowserRouter>
     </AppStateProvider>
   );

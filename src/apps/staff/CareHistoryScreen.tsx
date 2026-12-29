@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, PillButton, StatusChip } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { StaffShell } from './StaffShell';
+import { t } from '../../i18n';
 
 export function CareHistoryScreen() {
   const navigate = useNavigate();
@@ -12,24 +13,24 @@ export function CareHistoryScreen() {
   const babyRecords = careRecords.filter((r) => r.babyId === authorizedBaby?.id);
 
   return (
-    <StaffShell title="Care history" activeTab="history" showBabyPill>
+    <StaffShell title={t('Care history')} activeTab="history" showBabyPill>
       <div className="staff-section-row">
-        <h2 className="staff-section-label">COMPLETED CARE RECORDS</h2>
-        <p className="staff-section-count">{babyRecords.length} logged</p>
+        <h2 className="staff-section-label">{t('COMPLETED CARE RECORDS')}</h2>
+        <p className="staff-section-count">{t('{0} logged', babyRecords.length)}</p>
       </div>
 
       {babyRecords.length === 0 ? (
         <Card variant="staff">
           <div style={{ padding: 20, color: '#6b6c76', fontSize: 14 }}>
-            No care records saved yet for {authorizedBaby?.id}.
+            {t('No care records saved yet for {0}.', authorizedBaby?.id)}
           </div>
         </Card>
       ) : (
         babyRecords.map((rec) => {
           const actions: string[] = [];
-          if (rec.diaperChanged) actions.push('Diaper changed');
-          if (rec.diaperChecked) actions.push('Diaper checked');
-          if (rec.skinInspected) actions.push('Skin integrity inspected');
+          if (rec.diaperChanged) actions.push(t('Diaper changed'));
+          if (rec.diaperChecked) actions.push(t('Diaper checked'));
+          if (rec.skinInspected) actions.push(t('Skin integrity inspected'));
 
           return (
             <Card key={rec.id} variant="staff">
@@ -38,7 +39,7 @@ export function CareHistoryScreen() {
                   <StatusChip
                     tone="normal"
                     iconSrc="/assets/staff/normal.svg"
-                    label="Completed"
+                    label={t('Completed')}
                   />
                   <span className="staff-mono" style={{ fontSize: 13, color: '#6b6c76' }}>
                     {rec.savedAt}
@@ -48,7 +49,7 @@ export function CareHistoryScreen() {
                   {actions.join(' · ')}
                 </p>
                 <p style={{ margin: 0, fontSize: 13, color: '#6b6c76' }}>
-                  Recorded by {rec.savedBy} · {rec.babyId}
+                  {t('Recorded by {0} · {1}', rec.savedBy, rec.babyId)}
                 </p>
               </div>
             </Card>
@@ -57,7 +58,7 @@ export function CareHistoryScreen() {
       )}
 
       <PillButton variant="lime" onClick={() => navigate('/staff/timeline?care=1')}>
-        Open Moisture Timeline &amp; Confirm Care
+        {t('Open Moisture Timeline & Confirm Care')}
       </PillButton>
     </StaffShell>
   );

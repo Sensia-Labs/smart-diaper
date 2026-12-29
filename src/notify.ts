@@ -2,6 +2,7 @@
 // the browser Notification API does not exist inside a mobile WebView.
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { t } from './i18n';
 
 const CHANNEL = 'wet-alerts';
 const isNative = Capacitor.isNativePlatform();
@@ -20,7 +21,7 @@ export async function enableNotifications(): Promise<boolean> {
       if ((await LocalNotifications.requestPermissions()).display !== 'granted') return false;
       if (Capacitor.getPlatform() === 'android') {
         await LocalNotifications.createChannel({
-          id: CHANNEL, name: 'Wet diaper alerts', description: 'When a diaper module detects moisture',
+          id: CHANNEL, name: t('Wet diaper alerts'), description: t('When a diaper module detects moisture'),
           importance: 5, visibility: 1, vibration: true,
         });
       }
@@ -36,8 +37,8 @@ export async function enableNotifications(): Promise<boolean> {
 }
 
 async function send(babyId: string, name: string, at?: Date): Promise<void> {
-  const title = 'Moisture detected';
-  const body = `${name}’s diaper is wet. Time for a fresh one.`;
+  const title = t('Moisture detected');
+  const body = t('{0}’s diaper is wet. Time for a fresh one.', name);
   try {
     if (isNative) {
       await LocalNotifications.schedule({
