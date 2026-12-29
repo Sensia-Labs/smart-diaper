@@ -18,9 +18,12 @@ import type {
   StaffUser,
   AdminOverview,
   AdminProfile,
-  BabyRecord,
+  AdminStats,
   AdminUser,
+  Colleague,
   NewStaffInput,
+  StatsPeriod,
+  VerificationRequestInput,
 } from '../types/cini';
 import { demoApi } from './demo';
 
@@ -94,6 +97,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export interface StaffBootstrapData {
+  user: StaffUser | null;
+  colleagues: Colleague[];
   babies: Baby[];
   diapers: DiaperDevice[];
   garments: GarmentDevice[];
@@ -111,6 +116,29 @@ export interface ParentBootstrapData {
   notifications: ParentNotification[];
 }
 
+// The server's own time labels are on its clock (UTC online). Rebuild them from the
+// real timestamps, on the clock of the person reading.
+const hms = (iso: string) => new Date(iso).toTimeString().slice(0, 8);
+const MARKERS = { humidity: 'Humidity noted', alert: 'Alert raised', changed: 'Changed' } as const;
+function onLocalClock(data: StaffBootstrapData): StaffBootstrapData {
+  return {
+    ...data,
+    diapers: data.diapers.map((d) => (d.lastReadingAt ? { ...d, lastSync: hms(d.lastReadingAt) } : d)),
+    alerts: data.alerts.map((a) => ({
+      ...a,
+      raisedAt: a.createdAt ? hms(a.createdAt) : a.raisedAt,
+      acknowledgedAt: a.acknowledgedTs ? hms(a.acknowledgedTs) : a.acknowledgedAt,
+      resolvedAt: a.resolvedTs ? hms(a.resolvedTs) : a.resolvedAt,
+    })),
+    careRecords: data.careRecords.map((r) => (r.createdAt ? { ...r, savedAt: hms(r.createdAt) } : r)),
+    moisturePoints: data.moisturePoints.map((p) => {
+      if (!p.createdAt) return p;
+      const at = hms(p.createdAt).slice(0, 5);
+      return { ...p, t: at, markerLabel: p.marker ? `${at} ${MARKERS[p.marker]}` : undefined };
+    }),
+  };
+}
+
 const liveApi = {
   // Admin
   signInAdmin: async (email: string, password: string) => {
@@ -120,20 +148,19 @@ const liveApi = {
   },
   fetchAdminOverview: (adminId: string) =>
     request<AdminOverview>(`/admin/overview?adminId=${encodeURIComponent(adminId)}`),
-  fetchBabyRecords: (_adminId: string) => request<BabyRecord[]>('/admin/records'),
+  fetchAdminStats: (_adminId: string, days: StatsPeriod) =>
+    request<AdminStats>(`/admin/stats?days=${days}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC')}`),
   fetchAdminProfile: (_adminId: string) => request<AdminProfile>('/admin/me'),
   updateAdminProfile: (_adminId: string, input: { name: string; location: string }) =>
     request<AdminProfile>('/admin/me', { method: 'PUT', body: JSON.stringify(input) }),
   adminSetParentVerified: (_adminId: string, accountId: string, verified: boolean) =>
     request<{ ok: boolean }>(`/admin/parents/${encodeURIComponent(accountId)}/verified`, { method: 'PUT', body: JSON.stringify({ verified }) }),
-  adminCreateStaff: (adminId: string, input: NewStaffInput) =>
-    request<{ ok: boolean }>('/admin/staff', { method: 'POST', body: JSON.stringify({ adminId, ...input }) }),
+  adminSetStaffVerification: (_adminId: string, staffId: string, action: 'approve' | 'reject' | 'revoke', reason = '') =>
+    request<{ ok: boolean }>(`/admin/staff/${encodeURIComponent(staffId)}/verification`, { method: 'PUT', body: JSON.stringify({ action, reason }) }),
   adminSetStaffBabies: (adminId: string, staffId: string, babyIds: string[]) =>
     request<{ ok: boolean }>(`/admin/staff/${encodeURIComponent(staffId)}/babies`, { method: 'PUT', body: JSON.stringify({ adminId, babyIds }) }),
   adminDeleteStaff: (adminId: string, staffId: string) =>
     request<{ ok: boolean }>(`/admin/staff/${encodeURIComponent(staffId)}?adminId=${encodeURIComponent(adminId)}`, { method: 'DELETE' }),
-  adminCreateBaby: (adminId: string, input: { id: string; weeks: number; days: number }) =>
-    request<{ ok: boolean }>('/admin/babies', { method: 'POST', body: JSON.stringify({ adminId, ...input }) }),
 
   // Auth
   signInStaff: async (identifier: string, password: string) => {
@@ -141,6 +168,11 @@ const liveApi = {
       method: 'POST',
       body: JSON.stringify({ identifier, password }),
     });
+    setToken('staff', out.token);
+    return { user: out.user };
+  },
+  signUpStaff: async (input: NewStaffInput) => {
+    const out = await request<{ user: StaffUser; token: string }>('/auth/staff/sign-up', { method: 'POST', body: JSON.stringify(input) });
     setToken('staff', out.token);
     return { user: out.user };
   },
@@ -163,11 +195,23 @@ const liveApi = {
 
   // Scoped bootstraps
   fetchStaffBootstrap: (staffId: string) =>
-    request<StaffBootstrapData>(`/staff/bootstrap?staffId=${encodeURIComponent(staffId)}`),
+    request<StaffBootstrapData>(`/staff/bootstrap?staffId=${encodeURIComponent(staffId)}`).then(onLocalClock),
   fetchParentBootstrap: (accountId: string) =>
     request<ParentBootstrapData>(`/parent/bootstrap?accountId=${encodeURIComponent(accountId)}`),
 
   // Staff mutations
+  requestStaffVerification: (_staffId: string, input: VerificationRequestInput) =>
+    request<{ user: StaffUser }>('/staff/verification', { method: 'POST', body: JSON.stringify(input) }),
+  createNicuBaby: (_staffId: string, input: { id: string; weeks: number; days: number }) =>
+    request<{ id: string }>('/staff/babies', { method: 'POST', body: JSON.stringify(input) }),
+  setCareTeamMember: (_staffId: string, babyId: string, colleagueId: string, member: boolean) =>
+    request<{ ok: boolean }>(`/staff/babies/${encodeURIComponent(babyId)}/team/${encodeURIComponent(colleagueId)}`, { method: member ? 'PUT' : 'DELETE' }),
+  saveReading: (_staffId: string, input: { babyId: string; sensorId: string; moisturePct: number; batteryPct?: number; simulated?: boolean }) =>
+    request<{ device: DiaperDevice }>('/devices/readings', { method: 'POST', body: JSON.stringify(input) }),
+  sensorDisconnected: (_staffId: string, babyId: string, lost: boolean) =>
+    request<{ ok: boolean }>('/devices/disconnected', { method: 'POST', body: JSON.stringify({ babyId, lost }) }),
+  unpairSensor: (_staffId: string, babyId: string, deviceType: 'diaper' | 'garment') =>
+    request<{ ok: boolean }>('/devices/unpair', { method: 'POST', body: JSON.stringify({ babyId, deviceType }) }),
   acknowledgeAlert: (id: string, by: string, staffId?: string) =>
     request<{ alert: AlertItem }>(`/alerts/${encodeURIComponent(id)}/acknowledge`, {
       method: 'POST',

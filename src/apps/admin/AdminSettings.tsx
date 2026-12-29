@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import type { AdminProfile } from '../../types/cini';
-import { Verified, when } from './People';
+import { when } from './People';
+import { Verified } from '../../components/Verified';
 import { locale, t as tr } from '../../i18n';
 
 export function AdminSettings({ adminId, avatar, offline, onSaved }: {

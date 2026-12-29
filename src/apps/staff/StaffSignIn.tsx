@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DEMO_ACCOUNTS } from '../../api/demo';
 import { DemoAccess } from '../../components/DemoAccess';
 import { PillButton } from '../../components/primitives';
@@ -25,7 +25,7 @@ export function StaffSignIn() {
     const ok = await signInStaff(identifier, password);
     setSubmitting(false);
     if (ok) {
-      navigate('/staff/babies');
+      navigate('/staff/dashboard');
     } else {
       setError(t('Invalid email/phone or password.'));
     }
@@ -37,7 +37,7 @@ export function StaffSignIn() {
     const ok = await signInStaff(DEMO_ACCOUNTS.staff.identifier, DEMO_ACCOUNTS.staff.password);
     setSubmitting(false);
     if (ok) {
-      navigate('/staff/babies');
+      navigate('/staff/dashboard');
     } else {
       setError(t('Could not open the demo workspace. Reset the sample data and try again.'));
     }
@@ -126,10 +126,10 @@ export function StaffSignIn() {
       <div style={{ marginTop: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#6b6c76', fontSize: 13 }}>
           <img src="/assets/staff/authorized-staff-notice.svg" alt="" width={18} height={18} />
-          <span style={{ fontWeight: 500 }}>{t('For authorized clinical staff only.')}</span>
+          <span style={{ fontWeight: 500 }}>{t('For clinical staff. Access to babies needs a verified account.')}</span>
         </div>
         <p style={{ margin: '10px 0 8px', fontSize: 13, lineHeight: '20px', color: '#6b6c76' }}>
-          {t('Need access? Contact your NICU administrator.')}
+          {t('No account yet?')}{' '}<Link to="/staff/create-account" style={{ color: '#101117', fontWeight: 600 }}>{t('Create a staff account')}</Link>
         </p>
         <p style={{ margin: '0 0 10px', fontSize: 13, color: '#6b6c76' }}>
           {t('Hospital admin?')}{' '}<a href="/admin/sign-in" style={{ color: '#101117', fontWeight: 600 }}>{t('Admin sign in')}</a>
@@ -151,7 +151,7 @@ export function StaffSignIn() {
             className="staff-text-link"
             onClick={() =>
               setHelpDialog(
-                t('Sign in with the work email and password issued by your NICU administrator.'),
+                t('Sign in with the email or phone and the password you chose when you created your account.'),
               )
             }
           >

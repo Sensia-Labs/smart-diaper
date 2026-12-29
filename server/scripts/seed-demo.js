@@ -60,8 +60,8 @@ await pool.query(
 // ---- Staff + one authorized baby -----------------------------------------
 const staff = hashPassword(STAFF_PASSWORD);
 await pool.query(
-  `INSERT INTO staff_users (id, name, email, phone, role, password_hash, password_salt)
-   VALUES ($1,$2,$3,$4,$5,$6,$7)
+  `INSERT INTO staff_users (id, name, email, phone, role, password_hash, password_salt, verification_status, verified_at)
+   VALUES ($1,$2,$3,$4,$5,$6,$7,'approved',now())
    ON CONFLICT (email) DO NOTHING`,
   ['staff-demo', 'Dr. Claire Vance', STAFF_EMAIL, STAFF_PHONE, 'NICU Charge Nurse', staff.hash, staff.salt],
 );
@@ -75,8 +75,8 @@ await pool.query(
   ['NICU-B04-892', 'staff-demo'],
 );
 await pool.query(
-  `INSERT INTO diaper_devices (id, baby_id, battery_pct, ble_rssi_dbm, connected, last_sync, moisture_level, last_detected_at)
-   VALUES ('SD-0892','NICU-B04-892',94,-58,true,'14:32:10','dry','11:45:00') ON CONFLICT (id) DO NOTHING`,
+  `INSERT INTO diaper_devices (id, baby_id, battery_pct, ble_rssi_dbm, connected, last_sync, moisture_level, last_detected_at, last_reading_at)
+   VALUES ('SD-0892','NICU-B04-892',94,-58,true,'14:32:10','dry','11:45:00',now()) ON CONFLICT (id) DO NOTHING`,
 );
 await pool.query(
   `INSERT INTO garment_devices (id, baby_id, battery_pct, connected, last_seen, temp_c, spo2, signal_quality)

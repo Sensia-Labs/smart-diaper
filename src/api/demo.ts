@@ -25,9 +25,13 @@ import type {
   StaffUser,
   AdminOverview,
   AdminProfile,
-  BabyRecord,
+  AdminStats,
   AdminUser,
+  Colleague,
   NewStaffInput,
+  StaffVerification,
+  StatsPeriod,
+  VerificationRequestInput,
 } from '../types/cini';
 
 export const DEMO_ACCOUNTS = {
@@ -50,6 +54,10 @@ export const DEMO_ACCOUNTS = {
     role: 'Parent',
   },
 } as const;
+
+// Who did it, by account: names are not unique.
+interface DemoAlert extends AlertItem { acknowledgedById?: string }
+interface DemoCare extends CareRecord { savedById?: string }
 
 interface DemoStaff extends StaffUser {
   password: string;
@@ -82,8 +90,8 @@ interface DemoDatabase {
   babies: Baby[];
   diapers: DiaperDevice[];
   garments: GarmentDevice[];
-  alerts: AlertItem[];
-  careRecords: CareRecord[];
+  alerts: DemoAlert[];
+  careRecords: DemoCare[];
   moisturePoints: MoisturePoint[];
   parentAccounts: DemoParent[];
   parentBabies: DemoParentBaby[];
@@ -94,7 +102,7 @@ interface DemoDatabase {
 }
 
 const STORAGE_KEY = 'cini-smart-diaper:demo:v1';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let cachedDb: DemoDatabase | null = null;
 
@@ -125,6 +133,63 @@ function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+const MIN = 60_000;
+const ago = (minutes: number): string => new Date(Date.now() - minutes * MIN).toISOString();
+const label = (iso: string): string => new Date(iso).toTimeString().slice(0, 8);
+
+const noVerification = (): StaffVerification => ({
+  status: 'none', verifiedAt: null, requestedAt: null, professionalId: '', department: '', message: '', rejectReason: '',
+});
+
+/** One point every ten minutes along a few [minutes ago, moisture] marks, like a real sensor. */
+function curve(babyId: string, marks: [number, number, MoisturePoint['marker']?][]): MoisturePoint[] {
+  const names = { humidity: 'Humidity noted', alert: 'Alert raised', changed: 'Changed' };
+  const out: MoisturePoint[] = [];
+  const add = (minutes: number, value: number, marker?: MoisturePoint['marker']) => {
+    const createdAt = ago(minutes);
+    const t = label(createdAt).slice(0, 5);
+    out.push({ id: `mp-${babyId}-${out.length}`, babyId, t, createdAt, relativeMoisture: Math.round(value), marker, markerLabel: marker && `${t} ${names[marker]}` });
+  };
+  marks.forEach(([m, v, marker], i) => {
+    add(m, v, marker);
+    const next = marks[i + 1];
+    if (!next || next[2] === 'changed') return;
+    for (let k = m - 10; k > next[0] + 2; k -= 10) add(k, v + ((next[1] - v) * (m - k)) / (m - next[0]) + Math.sin(k) * 1.2);
+  });
+  return out;
+}
+
+/** Past weeks of alerts and care, so the history and the statistics have something to show. */
+function pastActivity(babies: string[], staffId: string, by: string): { alerts: AlertItem[]; careRecords: CareRecord[] } {
+  const alerts: AlertItem[] = [];
+  const careRecords: CareRecord[] = [];
+  babies.forEach((babyId, b) => {
+    for (let day = 1; day < 60; day++) {
+      const wet = 1 + ((day * 7 + b * 3) % 4);
+      for (let i = 0; i < wet; i++) {
+        const raised = day * 1440 + i * 310 + b * 45;
+        const id = `${babyId}-${day}-${i}`;
+        alerts.push({
+          id: `alert-${id}`, babyId, family: 'care', kind: 'humidity', title: 'High moisture detected',
+          detail: 'The smart diaper reports high moisture. Check and change the diaper if needed.', meta: `Smart Diaper · ${babyId}`,
+          status: 'resolved', createdAt: ago(raised), raisedAt: label(ago(raised)), acknowledgedBy: by, acknowledgedById: staffId,
+          acknowledgedTs: ago(raised - 2 - (day % 6)), acknowledgedAt: label(ago(raised - 4)), resolvedTs: ago(raised - 14), resolvedAt: label(ago(raised - 14)),
+        } as DemoAlert);
+        careRecords.push({ id: `care-${id}`, babyId, diaperChanged: true, diaperChecked: true, skinInspected: i % 2 === 0, savedBy: by, savedById: staffId, createdAt: ago(raised - 14), savedAt: label(ago(raised - 14)) } as DemoCare);
+      }
+      if ((day + b) % 9 === 0) {
+        const raised = day * 1440 + 700;
+        alerts.push({
+          id: `alert-off-${babyId}-${day}`, babyId, family: 'technical', kind: 'offline', title: 'Smart diaper sensor offline',
+          detail: 'The smart diaper sensor stopped sending readings. Check that it is in place and in range.', meta: `Smart Diaper · ${babyId}`,
+          status: 'resolved', createdAt: ago(raised), raisedAt: label(ago(raised)), resolvedTs: ago(raised - 40), resolvedAt: label(ago(raised - 40)),
+        });
+      }
+    }
+  });
+  return { alerts, careRecords };
+}
+
 function createDatabase(): DemoDatabase {
   const staffId = 'staff-demo';
   const parentId = 'parent-demo';
@@ -134,89 +199,10 @@ function createDatabase(): DemoDatabase {
   const babyB = 'NICU-B07-318';
   const babyC = 'NICU-B11-704';
 
-  const pointsA: MoisturePoint[] = [
-    ['14:32', 22],
-    ['17:00', 25],
-    ['20:15', 29],
-    ['23:00', 24],
-    ['01:30', 21],
-    ['04:00', 26],
-    ['06:30', 31],
-    ['08:15', 38],
-    ['09:30', 43],
-    ['10:20', 52],
-    ['11:20', 70],
-    ['11:45', 16],
-    ['12:30', 24],
-    ['13:25', 31],
-    ['14:02', 41],
-    ['14:28', 84],
-    ['14:32', 80],
-  ].map(([t, relativeMoisture], index) => {
-    const point: MoisturePoint = {
-      id: `mp-892-${index}`,
-      babyId: babyA,
-      t: String(t),
-      relativeMoisture: Number(relativeMoisture),
-    };
-    if (index === 7) {
-      point.marker = 'humidity';
-      point.markerLabel = '08:15 Humidity noted';
-    }
-    if (index === 10) {
-      point.marker = 'alert';
-      point.markerLabel = '11:20 Alert raised';
-    }
-    if (index === 11) {
-      point.marker = 'changed';
-      point.markerLabel = '11:45 Changed';
-    }
-    if (index === 15) {
-      point.marker = 'alert';
-      point.markerLabel = '14:28 Alert raised';
-    }
-    return point;
-  });
-
-  const pointsB: MoisturePoint[] = [
-    ['14:32', 18],
-    ['17:30', 21],
-    ['21:00', 19],
-    ['00:30', 16],
-    ['04:15', 20],
-    ['07:45', 24],
-    ['09:20', 22],
-    ['11:10', 17],
-    ['12:45', 23],
-    ['14:30', 20],
-  ].map(([t, relativeMoisture], index) => {
-    const point: MoisturePoint = {
-      id: `mp-318-${index}`,
-      babyId: babyB,
-      t: String(t),
-      relativeMoisture: Number(relativeMoisture),
-    };
-    if (index === 7) {
-      point.marker = 'changed';
-      point.markerLabel = '11:10 Changed';
-    }
-    return point;
-  });
-
-  const pointsC: MoisturePoint[] = [
-    ['14:32', 19],
-    ['18:00', 22],
-    ['22:00', 18],
-    ['02:00', 16],
-    ['05:30', 21],
-    ['08:50', 17],
-    ['09:12', 18],
-  ].map(([t, relativeMoisture], index) => ({
-    id: `mp-704-${index}`,
-    babyId: babyC,
-    t: String(t),
-    relativeMoisture: Number(relativeMoisture),
-  }));
+  const pointsA = curve(babyA, [[1440, 22], [1000, 30], [700, 26], [400, 38], [270, 52], [195, 70, 'alert'], [170, 0, 'changed'], [168, 12], [60, 31], [30, 41], [6, 84, 'alert'], [1, 80]]);
+  const pointsB = curve(babyB, [[1440, 18], [900, 24], [420, 40], [215, 62, 'alert'], [200, 0, 'changed'], [198, 10], [90, 19], [1, 22]]);
+  const pointsC = curve(babyC, [[1440, 19], [900, 22], [600, 18], [320, 21]]);
+  const past = pastActivity([babyA, babyB, babyC], staffId, DEMO_ACCOUNTS.staff.name);
 
   return {
     version: DB_VERSION,
@@ -229,6 +215,19 @@ function createDatabase(): DemoDatabase {
         role: DEMO_ACCOUNTS.staff.role,
         password: DEMO_ACCOUNTS.staff.password,
         babyIds: [babyA, babyB, babyC],
+        createdAt: ago(80 * 1440),
+        verification: { ...noVerification(), status: 'approved', verifiedAt: ago(79 * 1440), requestedAt: ago(80 * 1440), professionalId: 'RN-448120', department: 'NICU, ward B' },
+      },
+      {
+        id: 'staff-demo-2',
+        name: 'Noah Petit',
+        email: 'noah.petit@hospital.org',
+        phone: '',
+        role: 'NICU Nurse',
+        password: uid('locked'),
+        babyIds: [],
+        createdAt: ago(1500),
+        verification: { ...noVerification(), status: 'pending', requestedAt: ago(1440), professionalId: 'RN-559031', department: 'NICU, ward A', message: 'I started on the night team this week.' },
       },
     ],
     babies: [
@@ -243,9 +242,11 @@ function createDatabase(): DemoDatabase {
         batteryPct: 94,
         bleRssiDbm: -58,
         connected: true,
-        lastSync: '14:32:10',
+        lastReadingAt: ago(1),
+        lastSync: label(ago(1)),
         moistureLevel: 'high',
-        lastDetectedAt: '14:28:10',
+        moisturePct: 80,
+        lastDetectedAt: label(ago(6)),
       },
       {
         id: 'SD-0318',
@@ -253,9 +254,11 @@ function createDatabase(): DemoDatabase {
         batteryPct: 76,
         bleRssiDbm: -64,
         connected: true,
-        lastSync: '14:30:40',
+        lastReadingAt: ago(1),
+        lastSync: label(ago(1)),
         moistureLevel: 'dry',
-        lastDetectedAt: '11:10:00',
+        moisturePct: 22,
+        lastDetectedAt: label(ago(215)),
       },
       {
         id: 'SD-0704',
@@ -263,9 +266,11 @@ function createDatabase(): DemoDatabase {
         batteryPct: 8,
         bleRssiDbm: null,
         connected: false,
-        lastSync: '09:12:00',
+        lastReadingAt: ago(320),
+        lastSync: label(ago(320)),
         moistureLevel: 'dry',
-        lastDetectedAt: '08:50:00',
+        moisturePct: 21,
+        lastDetectedAt: '',
       },
     ],
     garments: [
@@ -274,7 +279,7 @@ function createDatabase(): DemoDatabase {
         babyId: babyA,
         batteryPct: 84,
         connected: true,
-        lastSeen: '14:32:08',
+        lastSeen: label(ago(1)),
         tempC: 36.8,
         spo2: 97,
         signalQuality: 'Good Signal',
@@ -284,7 +289,7 @@ function createDatabase(): DemoDatabase {
         babyId: babyB,
         batteryPct: 91,
         connected: true,
-        lastSeen: '14:31:50',
+        lastSeen: label(ago(1)),
         tempC: 37.0,
         spo2: 98,
         signalQuality: 'Good Signal',
@@ -294,7 +299,7 @@ function createDatabase(): DemoDatabase {
         babyId: babyC,
         batteryPct: 12,
         connected: false,
-        lastSeen: '09:10:00',
+        lastSeen: label(ago(322)),
         tempC: 36.6,
         spo2: 96,
         signalQuality: 'No Signal',
@@ -309,7 +314,9 @@ function createDatabase(): DemoDatabase {
         detail:
           'The smart diaper reported high moisture for this baby. Perform a bedside check and confirm care.',
         meta: `Smart Diaper · ${babyA}`,
-        raisedAt: '14:28:10',
+        raisedAt: label(ago(6)),
+        createdAt: ago(6),
+        kind: 'humidity',
         status: 'active',
       },
       {
@@ -318,9 +325,10 @@ function createDatabase(): DemoDatabase {
         family: 'technical',
         title: 'Sensor connection lost',
         detail:
-          'The smart garment has not synced since 09:10. Check the sensor and re-pair at the bedside.',
+          `The smart garment has not synced since ${label(ago(322)).slice(0, 5)}. Check the sensor and re-pair at the bedside.`,
         meta: `Smart Garment · ${babyC}`,
-        raisedAt: '09:15:00',
+        raisedAt: label(ago(315)),
+        createdAt: ago(315),
         status: 'active',
       },
       {
@@ -330,11 +338,16 @@ function createDatabase(): DemoDatabase {
         title: 'Moisture detected',
         detail: 'Moisture reached the set care threshold. A diaper change was recorded.',
         meta: `Smart Diaper · ${babyA}`,
-        raisedAt: '11:20:00',
+        raisedAt: label(ago(195)),
+        createdAt: ago(195),
+        kind: 'humidity',
         status: 'resolved',
         acknowledgedBy: DEMO_ACCOUNTS.staff.name,
-        acknowledgedAt: '11:24:00',
-        resolvedAt: '11:45:00',
+        acknowledgedAt: label(ago(191)),
+        acknowledgedTs: ago(191),
+        acknowledgedById: staffId,
+        resolvedAt: label(ago(170)),
+        resolvedTs: ago(170),
       },
       {
         id: 'alert-care-318-1',
@@ -343,12 +356,18 @@ function createDatabase(): DemoDatabase {
         title: 'Moisture detected',
         detail: 'Moisture reached the set care threshold. A diaper change was recorded.',
         meta: `Smart Diaper · ${babyB}`,
-        raisedAt: '11:10:00',
+        raisedAt: label(ago(215)),
+        createdAt: ago(215),
+        kind: 'humidity',
         status: 'resolved',
         acknowledgedBy: DEMO_ACCOUNTS.staff.name,
-        acknowledgedAt: '11:14:00',
-        resolvedAt: '11:18:00',
+        acknowledgedAt: label(ago(211)),
+        acknowledgedTs: ago(211),
+        acknowledgedById: staffId,
+        resolvedAt: label(ago(200)),
+        resolvedTs: ago(200),
       },
+      ...past.alerts,
     ],
     careRecords: [
       {
@@ -357,7 +376,9 @@ function createDatabase(): DemoDatabase {
         diaperChanged: true,
         diaperChecked: true,
         skinInspected: true,
-        savedAt: '11:18:00',
+        savedAt: label(ago(200)),
+        createdAt: ago(200),
+        savedById: staffId,
         savedBy: DEMO_ACCOUNTS.staff.name,
       },
       {
@@ -366,9 +387,12 @@ function createDatabase(): DemoDatabase {
         diaperChanged: true,
         diaperChecked: true,
         skinInspected: true,
-        savedAt: '11:45:00',
+        savedAt: label(ago(170)),
+        createdAt: ago(170),
+        savedById: staffId,
         savedBy: DEMO_ACCOUNTS.staff.name,
       },
+      ...past.careRecords,
     ],
     moisturePoints: [...pointsA, ...pointsB, ...pointsC],
     parentAccounts: [
@@ -637,6 +661,40 @@ function publicParent(account: DemoParent): ParentAccount {
   };
 }
 
+const clean = (v: string, max: number): string => String(v ?? '').replace(/[<>]/g, '').trim().slice(0, max);
+
+function publicStaff(s: DemoStaff): StaffUser {
+  return clone({ id: s.id, name: s.name, email: s.email, phone: s.phone, role: s.role, verification: s.verification });
+}
+
+/** Same rule as the server: patient data only for a verified account, and only its own babies. */
+function staffDb(staffId: string | undefined, babyId?: string): { db: DemoDatabase; me: DemoStaff } {
+  const db = loadDb();
+  const me = db.staff.find((m) => m.id === staffId);
+  if (!me) throw new Error('Staff account not found.');
+  if (me.verification.status !== 'approved') throw new Error('Your account must be verified by an administrator first.');
+  if (babyId !== undefined && !me.babyIds.includes(babyId)) throw new Error('You are not authorized for this baby.');
+  return { db, me };
+}
+
+function closeAlerts(db: DemoDatabase, babyId: string, which: (a: DemoAlert) => boolean): void {
+  const now = new Date().toISOString();
+  db.alerts.forEach((a) => {
+    if (a.babyId === babyId && a.status === 'active' && which(a)) Object.assign(a, { status: 'resolved', resolvedTs: now, resolvedAt: label(now) });
+  });
+}
+
+function openAlert(db: DemoDatabase, babyId: string, kind: 'humidity' | 'offline' | 'battery'): void {
+  if (db.alerts.some((a) => a.babyId === babyId && a.kind === kind && a.status === 'active')) return;
+  const [family, title, detail] = ({
+    humidity: ['care', 'High moisture detected', 'The smart diaper reports high moisture. Check and change the diaper if needed.'],
+    offline: ['technical', 'Smart diaper sensor offline', 'The smart diaper sensor stopped sending readings. Check that it is in place and in range.'],
+    battery: ['technical', 'Smart diaper battery low', 'The battery of the smart diaper sensor is low. Replace or recharge it soon.'],
+  } as const)[kind];
+  const createdAt = new Date().toISOString();
+  db.alerts.unshift({ id: uid('alert'), babyId, family, kind, title, detail, meta: `Smart Diaper · ${babyId}`, status: 'active', createdAt, raisedAt: label(createdAt) });
+}
+
 function publicBaby(baby: DemoParentBaby): ParentBaby {
   const copy: Partial<DemoParentBaby> = { ...baby };
   delete copy.accountId;
@@ -730,36 +788,90 @@ export const demoApi = {
     return this.fetchAdminProfile(adminId);
   },
 
-  async fetchBabyRecords(adminId: string): Promise<BabyRecord[]> {
+  async adminSetStaffVerification(adminId: string, staffId: string, action: 'approve' | 'reject' | 'revoke', reason = ''): Promise<{ ok: boolean }> {
     const db = adminDb(adminId);
-    const desc = <T,>(arr: T[], k: (x: T) => string) => arr.slice().sort((a, b) => (k(a) < k(b) ? 1 : -1));
-    return clone(db.babies.map((b) => ({
-      id: b.id,
-      gestationalAge: b.gestationalAge,
-      authorizedStaffIds: b.authorizedStaffIds,
-      diaper: db.diapers.find((d) => d.babyId === b.id) ?? null,
-      garment: db.garments.find((g) => g.babyId === b.id) ?? null,
-      alerts: desc(db.alerts.filter((a) => a.babyId === b.id), (a) => a.raisedAt),
-      careRecords: desc(db.careRecords.filter((r) => r.babyId === b.id), (r) => r.savedAt),
-    })));
-  },
-
-  async adminCreateStaff(adminId: string, input: NewStaffInput): Promise<{ ok: boolean }> {
-    const db = adminDb(adminId);
-    const email = input.email.trim().toLowerCase();
-    if (!input.name.trim()) throw new Error('Enter the staff member’s name.');
-    if (!email.includes('@')) throw new Error('Enter a valid email address.');
-    if (input.password.length < 10 || !/[A-Za-z]/.test(input.password) || !/[0-9]/.test(input.password)) throw new Error('Password must be at least 10 characters and contain letters and numbers.');
-    if (db.staff.some((m) => m.email.toLowerCase() === email)) throw new Error('A staff account with that email already exists.');
-    db.staff.push({ id: uid('staff'), name: input.name.trim(), email, phone: input.phone.trim(), role: input.role.trim() || 'NICU Nurse', password: await hashDemoPassword(input.password), babyIds: [] });
+    const member = db.staff.find((m) => m.id === staffId);
+    if (!member || member.verification.status !== (action === 'revoke' ? 'approved' : 'pending')) throw new Error('This request has already been handled.');
+    const approved = action === 'approve';
+    member.verification = {
+      ...member.verification,
+      status: approved ? 'approved' : 'rejected',
+      verifiedAt: approved ? new Date().toISOString() : null,
+      rejectReason: approved ? '' : clean(reason, 300),
+    };
     commit(db);
     return { ok: true };
+  },
+
+  async fetchAdminStats(adminId: string, days: StatsPeriod): Promise<AdminStats> {
+    const db = adminDb(adminId);
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (days - 1));
+    const inPeriod = (iso?: string | null) => Boolean(iso && new Date(iso) >= start);
+    const real = <T extends { babyId: string }>(list: T[]) => list.filter((x) => !x.babyId.startsWith('TEST-'));
+    const n = (list: unknown[]) => list.length;
+    const babies = db.babies.filter((b) => !b.id.startsWith('TEST-'));
+    const verified = db.staff.filter((s) => s.verification.status === 'approved');
+    const pending = n(db.staff.filter((s) => s.verification.status === 'pending'));
+    const alerts = real(db.alerts).filter((a) => inPeriod(a.createdAt));
+    const care = real(db.careRecords).filter((c) => inPeriod(c.createdAt));
+    const sensor = (id: string) => db.diapers.find((d) => d.babyId === id);
+    const sensors = babies.map((b) => sensor(b.id));
+    const weeks = babies.map((b) => b.gestationalAge.weeks);
+    const waits = alerts.filter((a) => a.acknowledgedTs).map((a) => (Date.parse(a.acknowledgedTs!) - Date.parse(a.createdAt!)) / MIN).sort((x, y) => x - y);
+    const mid = Math.floor(waits.length / 2);
+    const median = waits.length ? (waits.length % 2 ? waits[mid] : (waits[mid - 1] + waits[mid]) / 2) : null;
+    const dayKey = (v: Date) => `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`;
+    const onDay = (day: string) => (x: { createdAt?: string | null }) => Boolean(x.createdAt) && dayKey(new Date(x.createdAt!)) === day;
+    return {
+      days,
+      staff: { total: n(db.staff), verified: n(verified), pending, unverified: n(db.staff) - n(verified) - pending, active: n(db.staff.filter((s) => inPeriod(s.lastSignInAt))), new: n(db.staff.filter((s) => inPeriod(s.createdAt))) },
+      parents: { total: n(db.parentAccounts), verified: n(db.parentAccounts.filter((p) => p.verifiedAt)), active: n(db.parentAccounts.filter((p) => inPeriod(p.lastSignInAt))), new: n(db.parentAccounts.filter((p) => inPeriod(p.createdAt))), babies: n(db.parentBabies), sensors: n(db.parentBabies.filter((b) => b.diaperConnected)) },
+      babies: {
+        total: n(babies), test: n(db.babies) - n(babies), new: 0,
+        withoutStaff: n(babies.filter((b) => !b.authorizedStaffIds.some((id) => verified.some((s) => s.id === id)))),
+        byTerm: { extremely: n(weeks.filter((w) => w < 28)), very: n(weeks.filter((w) => w >= 28 && w < 32)), moderate: n(weeks.filter((w) => w >= 32 && w < 37)), term: n(weeks.filter((w) => w >= 37)) },
+      },
+      sensors: {
+        online: n(sensors.filter((d) => d?.connected)), offline: n(sensors.filter((d) => d && !d.connected && d.lastReadingAt)),
+        waiting: n(sensors.filter((d) => d && !d.lastReadingAt)), none: n(sensors.filter((d) => !d)),
+        lowBattery: n(sensors.filter((d) => d?.batteryPct != null && d.batteryPct <= 20)),
+      },
+      alerts: {
+        total: n(alerts), care: n(alerts.filter((a) => a.family === 'care')), technical: n(alerts.filter((a) => a.family === 'technical')),
+        resolved: n(alerts.filter((a) => a.status === 'resolved')),
+        acknowledged: n(alerts.filter((a) => a.status === 'active' && a.acknowledgedBy)), unanswered: n(alerts.filter((a) => a.status === 'active' && !a.acknowledgedBy)),
+        activeNow: n(real(db.alerts).filter((a) => a.status === 'active')), medianAckMinutes: median == null ? null : Math.round(median * 10) / 10,
+      },
+      care: { total: n(care), changed: n(care.filter((c) => c.diaperChanged)), checked: n(care.filter((c) => c.diaperChecked)), skin: n(care.filter((c) => c.skinInspected)) },
+      family: { diapers: n(db.diaperLogs), feeds: n(db.feedLogs), sleeps: n(db.sleepLogs) },
+      series: Array.from({ length: days }, (_, i) => {
+        const date = new Date(start);
+        date.setDate(date.getDate() + i);
+        const day = dayKey(date);
+        const on = onDay(day);
+        const last = i === days - 1;
+        return {
+          day,
+          careAlerts: n(alerts.filter((a) => a.family === 'care' && on(a))), technicalAlerts: n(alerts.filter((a) => a.family === 'technical' && on(a))),
+          careRecords: n(care.filter(on)), familyLogs: last ? n(db.diaperLogs) + n(db.feedLogs) + n(db.sleepLogs) : 0,
+          newStaff: n(db.staff.filter(on)), newParents: n(db.parentAccounts.filter(on)),
+        };
+      }),
+      staffActivity: verified.map((s) => ({
+        id: s.id, name: s.name, role: s.role, lastSignInAt: s.lastSignInAt ?? null, babies: n(s.babyIds.filter((id) => !id.startsWith('TEST-'))),
+        careRecords: n(care.filter((c) => c.savedById === s.id)),
+        acknowledged: n(real(db.alerts).filter((a) => a.acknowledgedById === s.id && inPeriod(a.acknowledgedTs))),
+      })).sort((x, y) => y.careRecords - x.careRecords),
+    };
   },
 
   async adminSetStaffBabies(adminId: string, staffId: string, babyIds: string[]): Promise<{ ok: boolean }> {
     const db = adminDb(adminId);
     const member = db.staff.find((m) => m.id === staffId);
     if (!member) throw new Error('Staff member not found.');
+    if (member.verification.status !== 'approved') throw new Error('Verify this account before giving access to a baby.');
     const valid = babyIds.filter((id) => db.babies.some((b) => b.id === id));
     member.babyIds = valid;
     for (const baby of db.babies) {
@@ -781,17 +893,6 @@ export const demoApi = {
     return { ok: true };
   },
 
-  async adminCreateBaby(adminId: string, input: { id: string; weeks: number; days: number }): Promise<{ ok: boolean }> {
-    const db = adminDb(adminId);
-    const id = input.id.trim().toUpperCase();
-    if (!id) throw new Error('Enter a baby ID, for example NICU-B12-450.');
-    if (db.babies.some((b) => b.id === id)) throw new Error('A baby with that ID already exists.');
-    if (!(input.weeks >= 20 && input.weeks <= 45) || !(input.days >= 0 && input.days <= 6)) throw new Error('Gestational age must be 20–45 weeks and 0–6 days.');
-    db.babies.push({ id, gestationalAge: { weeks: input.weeks, days: input.days }, authorizedStaffIds: [] });
-    commit(db);
-    return { ok: true };
-  },
-
   // ---- Auth ----------------------------------------------------------------
   async signInStaff(identifier: string, password: string): Promise<{ user: StaffUser }> {
     const db = loadDb();
@@ -804,12 +905,28 @@ export const demoApi = {
     }
     staff.lastSignInAt = new Date().toISOString();
     commit(db);
-    const user: Partial<DemoStaff> = { ...staff };
-    delete user.password;
-    delete user.babyIds;
-    delete user.createdAt;
-    delete user.lastSignInAt;
-    return { user: clone(user as StaffUser) };
+    return { user: publicStaff(staff) };
+  },
+
+  async signUpStaff(input: NewStaffInput): Promise<{ user: StaffUser }> {
+    const db = loadDb();
+    const email = input.email.trim().toLowerCase();
+    const name = clean(input.name, 80);
+    const phone = clean(input.phone, 30);
+    if (!name) throw new Error('Please enter your name.');
+    if (!email.includes('@')) throw new Error('Please enter a valid email address.');
+    if (input.password.length < 10 || !/[A-Za-z]/.test(input.password) || !/[0-9]/.test(input.password)) throw new Error('Password must be at least 10 characters and contain letters and numbers.');
+    if (db.staff.some((m) => m.email.toLowerCase() === email || (phone && m.phone === phone))) {
+      throw new Error('We could not create an account with these details. If you already have one, sign in instead.');
+    }
+    const now = new Date().toISOString();
+    const staff: DemoStaff = {
+      id: uid('staff'), name, email, phone, role: clean(input.role, 60) || 'NICU Nurse', password: await hashDemoPassword(input.password),
+      babyIds: [], createdAt: now, lastSignInAt: now, verification: noVerification(),
+    };
+    db.staff.push(staff);
+    commit(db);
+    return { user: publicStaff(staff) };
   },
 
   async signUpParent(
@@ -865,26 +982,20 @@ export const demoApi = {
     const db = loadDb();
     const staff = db.staff.find((member) => member.id === staffId);
     if (!staff) throw new Error('Staff account not found.');
-    const allowed = new Set(
-      db.babies.filter((baby) => staff.babyIds.includes(baby.id)).map((baby) => baby.id),
-    );
-    const babies = db.babies.filter((baby) => allowed.has(baby.id));
+    const verified = staff.verification.status === 'approved';
+    const allowed = new Set(verified ? staff.babyIds : []);
+    const mine = <T extends { babyId: string }>(list: T[]) => list.filter((x) => allowed.has(x.babyId));
+    const newest = (a: { createdAt?: string | null }, b: { createdAt?: string | null }) => ((a.createdAt ?? '') < (b.createdAt ?? '') ? 1 : -1);
+    const colleagues: Colleague[] = verified ? db.staff.filter((m) => m.verification.status === 'approved').map(({ id, name, role }) => ({ id, name, role })) : [];
     return clone({
-      babies,
-      diapers: db.diapers.filter((device) => allowed.has(device.babyId)),
-      garments: db.garments.filter((device) => allowed.has(device.babyId)),
-      alerts: db.alerts
-        .filter((alert) => allowed.has(alert.babyId))
-        .slice()
-        .sort((a, b) => (a.raisedAt < b.raisedAt ? 1 : -1)),
-      careRecords: db.careRecords
-        .filter((record) => allowed.has(record.babyId))
-        .slice()
-        .sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1)),
-      moisturePoints: db.moisturePoints
-        .filter((point) => allowed.has(point.babyId))
-        .slice()
-        .sort((a, b) => (a.t < b.t ? -1 : 1)),
+      user: publicStaff(staff),
+      colleagues,
+      babies: db.babies.filter((baby) => allowed.has(baby.id)),
+      diapers: mine(db.diapers),
+      garments: mine(db.garments),
+      alerts: mine(db.alerts).sort(newest) as AlertItem[],
+      careRecords: mine(db.careRecords).sort(newest) as CareRecord[],
+      moisturePoints: mine(db.moisturePoints).sort((a, b) => newest(b, a)),
     });
   },
 
@@ -907,14 +1018,97 @@ export const demoApi = {
   },
 
   // ---- Staff actions -------------------------------------------------------
-  async acknowledgeAlert(id: string, by: string, _staffId?: string): Promise<{ alert: AlertItem }> {
+  async requestStaffVerification(staffId: string, input: VerificationRequestInput): Promise<{ user: StaffUser }> {
     const db = loadDb();
-    const alert = db.alerts.find((candidate) => candidate.id === id);
-    if (!alert) throw new Error('Alert not found.');
-    alert.acknowledgedBy = by;
-    alert.acknowledgedAt = now24();
+    const me = db.staff.find((m) => m.id === staffId);
+    if (!me) throw new Error('Staff account not found.');
+    if (me.verification.status !== 'none' && me.verification.status !== 'rejected') throw new Error('Your request has already been sent.');
+    const professionalId = clean(input.professionalId, 60);
+    const department = clean(input.department, 120);
+    if (!professionalId) throw new Error('Your professional ID is required.');
+    if (!department) throw new Error('Your unit is required.');
+    me.role = clean(input.role, 60) || me.role;
+    me.verification = { status: 'pending', verifiedAt: null, requestedAt: new Date().toISOString(), professionalId, department, message: clean(input.message, 500), rejectReason: '' };
     commit(db);
-    return { alert: clone(alert) };
+    return { user: publicStaff(me) };
+  },
+
+  async createNicuBaby(staffId: string, input: { id: string; weeks: number; days: number }): Promise<{ id: string }> {
+    const { db, me } = staffDb(staffId);
+    const id = input.id.trim().toUpperCase();
+    if (!id) throw new Error('Enter a baby ID, for example NICU-B12-450.');
+    if (!/^[A-Z0-9-]{3,40}$/.test(id)) throw new Error('Baby IDs use letters, numbers and dashes only.');
+    if (!(input.weeks >= 20 && input.weeks <= 45) || !(input.days >= 0 && input.days <= 6)) throw new Error('Gestational age must be 20–45 weeks and 0–6 days.');
+    if (db.babies.some((b) => b.id === id)) throw new Error('A baby with that ID already exists. Ask its care team to add you.');
+    db.babies.push({ id, gestationalAge: { weeks: input.weeks, days: input.days }, authorizedStaffIds: [me.id] });
+    me.babyIds.push(id);
+    commit(db);
+    return { id };
+  },
+
+  async setCareTeamMember(staffId: string, babyId: string, colleagueId: string, member: boolean): Promise<{ ok: boolean }> {
+    const { db } = staffDb(staffId, babyId);
+    const colleague = db.staff.find((m) => m.id === colleagueId && m.verification.status === 'approved');
+    const baby = db.babies.find((b) => b.id === babyId);
+    if (!baby || !colleague) throw new Error('Staff member not found.');
+    const others = baby.authorizedStaffIds.filter((id) => id !== colleagueId);
+    if (!member && !others.length) throw new Error('A baby must keep at least one person in its care team.');
+    baby.authorizedStaffIds = member ? [...others, colleagueId] : others;
+    colleague.babyIds = [...colleague.babyIds.filter((id) => id !== babyId), ...(member ? [babyId] : [])];
+    commit(db);
+    return { ok: true };
+  },
+
+  async saveReading(staffId: string, input: { babyId: string; sensorId: string; moisturePct: number; batteryPct?: number; simulated?: boolean }): Promise<{ device: DiaperDevice }> {
+    const { db } = staffDb(staffId, input.babyId);
+    const device = db.diapers.find((d) => d.babyId === input.babyId);
+    if (!device) throw new Error('Pair a sensor with this baby first.');
+    const level = input.moisturePct >= 60 ? 'high' : 'dry';
+    const rising = level === 'high' && device.moistureLevel !== 'high';
+    const now = new Date().toISOString();
+    const t = label(now).slice(0, 5);
+    const last = db.moisturePoints.filter((p) => p.babyId === input.babyId && p.marker !== 'changed').pop();
+    if (!last?.createdAt || Date.now() - Date.parse(last.createdAt) > 55_000 || level !== device.moistureLevel) {
+      db.moisturePoints.push({ id: uid('mp'), babyId: input.babyId, t, createdAt: now, relativeMoisture: Math.round(input.moisturePct), marker: rising ? 'alert' : undefined, markerLabel: rising ? `${t} Alert raised` : undefined });
+    }
+    Object.assign(device, { connected: true, lastReadingAt: now, lastSync: label(now), moistureLevel: level, moisturePct: Math.round(input.moisturePct), batteryPct: input.batteryPct ?? device.batteryPct });
+    if (rising) { device.lastDetectedAt = label(now); openAlert(db, input.babyId, 'humidity'); }
+    closeAlerts(db, input.babyId, (a) => a.kind === 'offline' || (a.kind === 'battery' && (input.batteryPct ?? 0) > 25));
+    if (input.batteryPct != null && input.batteryPct <= 20) openAlert(db, input.babyId, 'battery');
+    commit(db);
+    return { device: clone(device) };
+  },
+
+  async sensorDisconnected(staffId: string, babyId: string, lost: boolean): Promise<{ ok: boolean }> {
+    const { db } = staffDb(staffId, babyId);
+    const device = db.diapers.find((d) => d.babyId === babyId);
+    if (device?.connected) {
+      device.connected = false;
+      if (lost) openAlert(db, babyId, 'offline');
+      commit(db);
+    }
+    return { ok: true };
+  },
+
+  async unpairSensor(staffId: string, babyId: string, deviceType: 'diaper' | 'garment'): Promise<{ ok: boolean }> {
+    const { db } = staffDb(staffId, babyId);
+    if (deviceType === 'diaper') db.diapers = db.diapers.filter((d) => d.babyId !== babyId);
+    else db.garments = db.garments.filter((d) => d.babyId !== babyId);
+    closeAlerts(db, babyId, (a) => a.family === 'technical' && Boolean(a.kind) === (deviceType === 'diaper'));
+    commit(db);
+    return { ok: true };
+  },
+
+  async acknowledgeAlert(id: string, by: string, staffId?: string): Promise<{ alert: AlertItem }> {
+    const found = loadDb().alerts.find((candidate) => candidate.id === id);
+    if (!found) throw new Error('Alert not found.');
+    const { db } = staffDb(staffId, found.babyId);
+    if (!found.acknowledgedBy) {
+      const now = new Date().toISOString();
+      Object.assign(found, { acknowledgedBy: by, acknowledgedById: staffId, acknowledgedTs: now, acknowledgedAt: label(now) });
+      commit(db);
+    }
+    return { alert: clone(found) };
   },
 
   async saveCareRecord(input: {
@@ -925,9 +1119,10 @@ export const demoApi = {
     savedBy: string;
     staffId?: string;
   }): Promise<{ record: CareRecord }> {
-    const db = loadDb();
+    const { db } = staffDb(input.staffId, input.babyId);
     const savedAt = now24();
-    const record: CareRecord = {
+    const createdAt = new Date().toISOString();
+    const record: DemoCare = {
       id: uid('care'),
       babyId: input.babyId,
       diaperChanged: input.diaperChanged,
@@ -935,6 +1130,8 @@ export const demoApi = {
       skinInspected: input.skinInspected,
       savedAt,
       savedBy: input.savedBy,
+      savedById: input.staffId,
+      createdAt,
     };
     db.careRecords.unshift(record);
 
@@ -942,22 +1139,18 @@ export const demoApi = {
       db.diapers.forEach((device) => {
         if (device.babyId !== input.babyId) return;
         device.moistureLevel = 'dry';
-        device.lastSync = savedAt;
+        device.moisturePct = null;
       });
       db.moisturePoints.push({
         id: uid('mp'),
         babyId: input.babyId,
         t: savedAt.slice(0, 5),
-        relativeMoisture: 15,
+        createdAt,
+        relativeMoisture: 0,
         marker: 'changed',
         markerLabel: `${savedAt.slice(0, 5)} Changed`,
       });
-      db.alerts.forEach((alert) => {
-        if (alert.babyId === input.babyId && alert.family === 'care' && alert.status === 'active') {
-          alert.status = 'resolved';
-          alert.resolvedAt = savedAt;
-        }
-      });
+      closeAlerts(db, input.babyId, (a) => a.family === 'care');
     }
     commit(db);
     return { record: clone(record) };
@@ -969,32 +1162,22 @@ export const demoApi = {
     newSensorId: string;
     staffId?: string;
   }): Promise<{ ok: boolean }> {
-    const db = loadDb();
-    const now = now24();
+    const { db } = staffDb(input.staffId, input.babyId);
+    const id = input.newSensorId.trim().toUpperCase();
+    const { babyId } = input;
+    if (!/^[A-Z0-9-]{3,40}$/.test(id)) throw new Error('Sensor labels use letters, numbers and dashes only.');
+    const list: { id: string; babyId: string }[] = input.deviceType === 'diaper' ? db.diapers : db.garments;
+    const owner = list.find((d) => d.id === id);
+    if (owner && owner.babyId !== babyId) throw new Error(`Sensor ${id} is already paired to another baby.`);
+    if (owner) return { ok: true };
     if (input.deviceType === 'diaper') {
-      const device = db.diapers.find((candidate) => candidate.babyId === input.babyId);
-      if (device) {
-        device.id = input.newSensorId;
-        device.connected = true;
-        device.bleRssiDbm = -56;
-        device.lastSync = now;
-      }
+      db.diapers = db.diapers.filter((d) => d.babyId !== babyId);
+      db.diapers.push({ id, babyId, batteryPct: null, bleRssiDbm: null, connected: false, lastSync: '', lastReadingAt: null, moistureLevel: 'dry', lastDetectedAt: '' });
     } else {
-      const device = db.garments.find((candidate) => candidate.babyId === input.babyId);
-      if (device) {
-        device.id = input.newSensorId;
-        device.connected = true;
-        device.batteryPct = 92;
-        device.lastSeen = now;
-        device.signalQuality = 'Good Signal';
-      }
-      db.alerts.forEach((alert) => {
-        if (alert.babyId === input.babyId && alert.family === 'technical' && alert.status === 'active') {
-          alert.status = 'resolved';
-          alert.resolvedAt = now;
-        }
-      });
+      db.garments = db.garments.filter((d) => d.babyId !== babyId);
+      db.garments.push({ id, babyId, batteryPct: null, connected: false, lastSeen: '', tempC: null, spo2: null, signalQuality: '' });
     }
+    closeAlerts(db, babyId, (a) => a.family === 'technical' && Boolean(a.kind) === (input.deviceType === 'diaper'));
     commit(db);
     return { ok: true };
   },

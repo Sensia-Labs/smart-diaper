@@ -4,6 +4,8 @@ import { Card, StatusChip } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { StaffShell } from './StaffShell';
 import { t } from '../../i18n';
+import { AddBabySheet } from './AddBabySheet';
+import { isTestBaby, SENSOR_LABEL, sensorState } from './helpers';
 
 export function AuthorizedBabiesScreen() {
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ export function AuthorizedBabiesScreen() {
     selectBaby,
   } = useAppState();
   const [query, setQuery] = useState('');
+  const [adding, setAdding] = useState(false);
 
   const filteredBabies = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -50,6 +53,8 @@ export function AuthorizedBabiesScreen() {
         : t('Technical attention needed');
 
     const diaperAttention = diaper?.moistureLevel === 'high';
+    const sensor = sensorState(diaper);
+    const live = sensor === 'online' || diaperAttention;
 
     return (
       <Card key={babyId} variant={pinned ? 'staff-pinned' : 'staff'}>
@@ -60,7 +65,7 @@ export function AuthorizedBabiesScreen() {
           aria-label={t('Open dashboard for {0}', babyId)}
         >
           <div className="baby-card__top">
-            <h2 className="baby-card__id">{babyId}</h2>
+            <h2 className="baby-card__id">{babyId} {isTestBaby(babyId) && <span className="test-tag">{t('Test')}</span>}</h2>
             <img
               src="/assets/staff/chevron-right.svg"
               alt=""
@@ -80,34 +85,26 @@ export function AuthorizedBabiesScreen() {
             <div className="baby-card__chip-col">
               <span className="baby-card__chip-label">{t('Diaper')}</span>
               <StatusChip
-                tone={diaperAttention ? 'attention' : 'normal'}
+                tone={diaperAttention ? 'attention' : live ? 'normal' : 'neutral'}
                 iconSrc={
-                  diaperAttention ? '/assets/staff/attention.svg' : '/assets/staff/normal.svg'
+                  diaperAttention ? '/assets/staff/attention.svg' : live ? '/assets/staff/normal.svg' : '/assets/staff/disconnected-symbol.svg'
                 }
-                label={diaperAttention ? t('Check') : t('Dry')}
+                label={diaperAttention ? t('Check') : live ? t('Dry') : t(SENSOR_LABEL[sensor])}
                 fullGrid
               />
             </div>
-            <div className="baby-card__chip-col">
-              <span className="baby-card__chip-label">{t('Temp')}</span>
-              <StatusChip
-                tone="normal"
-                iconSrc="/assets/staff/normal.svg"
-                label={`${garment?.tempC.toFixed(1) ?? '—'} °C`}
-                mono
-                fullGrid
-              />
-            </div>
-            <div className="baby-card__chip-col">
-              <span className="baby-card__chip-label">{t('SpO2')}</span>
-              <StatusChip
-                tone="normal"
-                iconSrc="/assets/staff/normal.svg"
-                label={`${garment?.spo2 ?? '—'}%`}
-                mono
-                fullGrid
-              />
-            </div>
+            {garment?.tempC != null && (
+              <div className="baby-card__chip-col">
+                <span className="baby-card__chip-label">{t('Temp')}</span>
+                <StatusChip tone="neutral" iconSrc="/assets/staff/temperature.svg" label={`${garment.tempC.toFixed(1)} °C`} mono fullGrid />
+              </div>
+            )}
+            {garment?.spo2 != null && (
+              <div className="baby-card__chip-col">
+                <span className="baby-card__chip-label">{t('SpO2')}</span>
+                <StatusChip tone="neutral" iconSrc="/assets/staff/pulse-oximetry.svg" label={`${garment.spo2}%`} mono fullGrid />
+              </div>
+            )}
           </div>
         </button>
       </Card>
@@ -121,6 +118,8 @@ export function AuthorizedBabiesScreen() {
       activeTab="dashboard"
       showBabyPill={false}
     >
+      <button type="button" className="staff-add" onClick={() => setAdding(true)}>+ {t('Add a baby')}</button>
+      {adding && <AddBabySheet onClose={() => setAdding(false)} />}
       <div className="staff-search">
         <img src="/assets/staff/search.svg" alt="" width={22} height={22} aria-hidden="true" />
         <input
@@ -149,9 +148,11 @@ export function AuthorizedBabiesScreen() {
         </>
       )}
 
-      <div className="staff-section-row">
-        <h2 className="staff-section-label">{t('OTHER AUTHORIZED BABIES')}</h2>
-      </div>
+      {pinnedBabies.length > 0 && (
+        <div className="staff-section-row">
+          <h2 className="staff-section-label">{t('OTHER AUTHORIZED BABIES')}</h2>
+        </div>
+      )}
 
       {otherBabies.length > 0 ? (
         otherBabies.map((b) =>
@@ -162,6 +163,8 @@ export function AuthorizedBabiesScreen() {
           <div style={{ padding: 20, color: '#6b6c76', fontSize: 14 }}>
             {query.trim()
               ? t('No authorized babies match "{0}".', query)
+              : authorizedBabies.length === 0
+              ? t('No baby yet. Add the first one, or ask a colleague to add you to a care team.')
               : t('No other authorized babies.')}
           </div>
         </Card>

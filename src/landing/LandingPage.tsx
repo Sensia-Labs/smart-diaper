@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { isDemoMode } from '../api/client';
 import './landing.css';
 import { Phone } from './Devices';
 import { Logo } from './Logo';
@@ -73,8 +74,10 @@ const NICU = [
 
 const FAQ = [
   ['Does it diagnose anything?', 'No. Smart Diaper notices wetness and keeps a care record. Clinical judgement always stays with people.'],
-  ['Who can see my baby’s data?', 'Only your family account. In hospital, only staff who are authorized for that specific baby.'],
-  ['Do I need the sensor to try it?', 'No. The parent app and the NICU workspace both have demo accounts on their sign-in screens.'],
+  ['Who can see my baby’s data?', 'Only your family account sees your care journal. Administrators can see your contact details, your babies’ names and birth dates, and your shared caregivers. In hospital, only verified staff from a baby’s own care team can open its record.'],
+  ['Do I need the sensor to try it?', isDemoMode
+    ? 'No. The parent app and the NICU workspace both have demo accounts on their sign-in screens.'
+    : 'No. Create a parent account and keep your care journal without a sensor. NICU staff also create their own account; an administrator then verifies them before they can see any baby.'],
   ['Does it work on my computer too?', 'Yes. Native apps for iPhone and Android, plus the full app in any modern browser on Mac, Windows or Linux, with a wider layout on big screens.'],
 ];
 
@@ -400,7 +403,9 @@ export default function LandingPage() {
             <div className="lp-cta">
               <div className="lp-cta__copy">
                 <h2 className="lp-h2">Try it tonight.</h2>
-                <p className="lp-body">Demo accounts are ready on both sign-in screens. It takes less than a minute.</p>
+                <p className="lp-body">{isDemoMode
+                  ? 'Demo accounts are ready on both sign-in screens. It takes less than a minute.'
+                  : 'Create your parent account in less than a minute.'}</p>
               </div>
               <div className="lp-actions">
                 <Link to="/parent/splash" className="lp-btn lp-btn--ink">Open the parent app <Arrow /></Link>

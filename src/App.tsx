@@ -4,7 +4,8 @@ import { AppStateProvider, useAppState } from './state/AppStateContext';
 import { StaffSignIn } from './apps/staff/StaffSignIn';
 import { AuthorizedBabiesScreen } from './apps/staff/AuthorizedBabiesScreen';
 import { BabyDashboardScreen } from './apps/staff/BabyDashboardScreen';
-import { SmartDiaperTimelineScreen } from './apps/staff/SmartDiaperTimelineScreen';
+import { RecordsScreen } from './apps/staff/RecordsScreen';
+import { StaffSignUp } from './apps/staff/StaffSignUp';
 import { AlertCenterScreen } from './apps/staff/AlertCenterScreen';
 import { DevicesPairingScreen } from './apps/staff/DevicesPairingScreen';
 import { CareHistoryScreen } from './apps/staff/CareHistoryScreen';
@@ -34,7 +35,7 @@ import { useLang } from './i18n';
 
 // Screens that have a desktop layout (sidebar + wide content). Sign-in, onboarding
 // and single-form screens stay as a centered phone-width card on desktop.
-const WIDE_ROUTES = /^\/(staff\/(sign-in|babies|dashboard|timeline|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile|caregivers)|admin|admin\/sign-in)$/;
+const WIDE_ROUTES = /^\/(staff\/(sign-in|create-account|babies|dashboard|records|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile|caregivers)|admin|admin\/sign-in)$/;
 
 function RequireStaff({ children }: { children: React.ReactNode }) {
   const { staffUser } = useAppState();
@@ -64,6 +65,7 @@ function AppShell() {
           <Route path="/admin/sign-in" element={<AuthFrame role="admin"><AdminSignIn /></AuthFrame>} />
           <Route path="/admin" element={<AdminConsole />} />
           <Route path="/staff/sign-in" element={<AuthFrame role="staff"><StaffSignIn /></AuthFrame>} />
+          <Route path="/staff/create-account" element={<AuthFrame role="staff"><StaffSignUp /></AuthFrame>} />
           <Route
             path="/staff/babies"
             element={
@@ -81,13 +83,15 @@ function AppShell() {
             }
           />
           <Route
-            path="/staff/timeline"
+            path="/staff/records"
             element={
               <RequireStaff>
-                <SmartDiaperTimelineScreen />
+                <RecordsScreen />
               </RequireStaff>
             }
           />
+          {/* The moisture timeline is now part of the monitoring page */}
+          <Route path="/staff/timeline" element={<Navigate to="/staff/dashboard" replace />} />
           <Route
             path="/staff/alerts"
             element={

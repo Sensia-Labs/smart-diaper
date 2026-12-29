@@ -1,7 +1,7 @@
 // Real-time admin dashboard: polls the admin overview every few seconds,
 // keeps a short history for the trend chart and builds an activity feed
 // from what changed between two polls.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AdminOverview } from '../../types/cini';
 import { locale, t as tr } from '../../i18n';
 
@@ -32,11 +32,13 @@ function diff(prev: AdminOverview, next: AdminOverview): Omit<Event, 'id' | 'at'
   return out;
 }
 
-export function LiveDashboard({ data, refresh, onAssign }: {
+export function LiveDashboard({ data: all, refresh, onAssign }: {
   data: AdminOverview;
   refresh: () => Promise<void>;
   onAssign: () => void;
 }) {
+  // Test babies are for trying the app: their alerts are not the unit's.
+  const data = useMemo(() => ({ ...all, babies: all.babies.filter((b) => !b.id.startsWith('TEST-')) }), [all]);
   const [live, setLive] = useState(true);
   const [updated, setUpdated] = useState(() => new Date());
   const [now, setNow] = useState(() => Date.now());

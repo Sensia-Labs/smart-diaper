@@ -31,6 +31,10 @@ export function createApiRouter(store, { ipLimits = true } = {}) {
     next();
   });
   const staff = requireAuth('staff');
+  /** Patient data: a staff session is not enough, an admin must have verified the account. Checked on every request. */
+  const verifiedStaff = [staff, (req, _res, next) => next(
+    req.auth.verified ? undefined : new HttpError(403, 'Your account must be verified by an administrator first.'),
+  )];
   const parent = requireAuth('parent');
   const admin = requireAuth('admin');
 
@@ -62,6 +66,15 @@ export function createApiRouter(store, { ipLimits = true } = {}) {
     const out = await signIn('staff', id, () => store.signInStaff(id, password));
     if (!out) return res.status(401).json({ error: 'Invalid email/phone or password.' });
     res.json({ user: out.user, token: out.token });
+  }));
+
+  router.post('/auth/staff/sign-up', authLimit, wrap(async (req, res) => {
+    const { name, email, phone, role, password } = req.body ?? {};
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: 'Name, email and password are required.' });
+    }
+    const user = await store.signUpStaff({ name, email, phone, role, password });
+    res.status(201).json({ user, token: await store.createSession('staff', user.id) });
   }));
 
   router.post('/auth/admin/sign-in', authLimit, wrap(async (req, res) => {
@@ -107,22 +120,19 @@ export function createApiRouter(store, { ipLimits = true } = {}) {
     const { name, location } = req.body ?? {};
     res.json(await store.adminUpdateProfile(req.auth.userId, { name, location }));
   }));
-  router.get('/admin/records', admin, wrap(async (req, res) => {
-    res.json(await store.adminBabyRecords(req.auth.userId));
+  router.get('/admin/stats', admin, wrap(async (req, res) => {
+    res.json(await store.adminStats(req.auth.userId, { days: req.query.days, timeZone: req.query.tz }));
   }));
-  router.post('/admin/staff', admin, wrap(async (req, res) => {
-    const { name, email, phone, role, password } = req.body ?? {};
-    res.status(201).json(await store.adminCreateStaff(req.auth.userId, { name, email, phone, role, password }));
+  // Staff open their own accounts; the admin only answers their verification requests.
+  router.put('/admin/staff/:id/verification', admin, wrap(async (req, res) => {
+    const { action, reason } = req.body ?? {};
+    res.json(await store.adminSetStaffVerification(req.auth.userId, req.params.id, { action, reason }));
   }));
   router.put('/admin/staff/:id/babies', admin, wrap(async (req, res) => {
     res.json(await store.adminSetStaffBabies(req.auth.userId, req.params.id, req.body?.babyIds));
   }));
   router.delete('/admin/staff/:id', admin, wrap(async (req, res) => {
     res.json(await store.adminDeleteStaff(req.auth.userId, req.params.id));
-  }));
-  router.post('/admin/babies', admin, wrap(async (req, res) => {
-    const { id, weeks, days } = req.body ?? {};
-    res.status(201).json(await store.adminCreateBaby(req.auth.userId, { id, weeks, days }));
   }));
 
   // ---- Scoped bootstraps -----------------------------------------------------
@@ -139,13 +149,28 @@ export function createApiRouter(store, { ipLimits = true } = {}) {
   }));
 
   // ---- Staff mutations --------------------------------------------------------
-  router.post('/alerts/:id/acknowledge', staff, wrap(async (req, res) => {
+  router.post('/staff/verification', staff, wrap(async (req, res) => {
+    const { role, professionalId, department, message } = req.body ?? {};
+    res.status(201).json({ user: await store.requestStaffVerification(req.auth.userId, { role, professionalId, department, message }) });
+  }));
+  router.post('/staff/babies', verifiedStaff, wrap(async (req, res) => {
+    const { id, weeks, days } = req.body ?? {};
+    res.status(201).json(await store.createNicuBaby(req.auth.userId, { id, weeks, days }));
+  }));
+  router.put('/staff/babies/:id/team/:staffId', verifiedStaff, wrap(async (req, res) => {
+    res.json(await store.addToCareTeam(req.auth.userId, req.params.id, req.params.staffId));
+  }));
+  router.delete('/staff/babies/:id/team/:staffId', verifiedStaff, wrap(async (req, res) => {
+    res.json(await store.removeFromCareTeam(req.auth.userId, req.params.id, req.params.staffId));
+  }));
+
+  router.post('/alerts/:id/acknowledge', verifiedStaff, wrap(async (req, res) => {
     const alert = await store.acknowledgeAlert(req.params.id, req.auth.name, req.auth.userId);
     if (!alert) return res.status(404).json({ error: 'Alert not found' });
     res.json({ alert });
   }));
 
-  router.post('/care-records', staff, wrap(async (req, res) => {
+  router.post('/care-records', verifiedStaff, wrap(async (req, res) => {
     const b = req.body ?? {};
     const record = await store.saveCareRecord({
       staffId: req.auth.userId,
@@ -158,7 +183,7 @@ export function createApiRouter(store, { ipLimits = true } = {}) {
     res.status(201).json({ record });
   }));
 
-  router.post('/devices/pair', staff, wrap(async (req, res) => {
+  router.post('/devices/pair', verifiedStaff, wrap(async (req, res) => {
     const b = req.body ?? {};
     await store.pairOrSwapSensor({
       staffId: req.auth.userId,
@@ -167,6 +192,19 @@ export function createApiRouter(store, { ipLimits = true } = {}) {
       newSensorId: b.newSensorId,
     });
     res.json({ ok: true });
+  }));
+
+  router.post('/devices/unpair', verifiedStaff, wrap(async (req, res) => {
+    const { babyId, deviceType } = req.body ?? {};
+    res.json(await store.unpairSensor({ staffId: req.auth.userId, babyId, deviceType }));
+  }));
+  router.post('/devices/readings', verifiedStaff, wrap(async (req, res) => {
+    const { babyId, sensorId, moisturePct, batteryPct, rssi, simulated } = req.body ?? {};
+    res.json({ device: await store.saveReading({ staffId: req.auth.userId, babyId, sensorId, moisturePct, batteryPct, rssi, simulated: simulated === true }) });
+  }));
+  router.post('/devices/disconnected', verifiedStaff, wrap(async (req, res) => {
+    const { babyId, lost } = req.body ?? {};
+    res.json(await store.sensorDisconnected({ staffId: req.auth.userId, babyId, lost: lost === true }));
   }));
 
   // ---- Parent mutations --------------------------------------------------------
