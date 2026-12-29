@@ -10,10 +10,6 @@ import { DevicesPairingScreen } from './apps/staff/DevicesPairingScreen';
 import { CareHistoryScreen } from './apps/staff/CareHistoryScreen';
 import { ParentSplashScreen } from './apps/parent/ParentSplashScreen';
 import {
-  ParentOnboardingOneScreen,
-  ParentOnboardingTwoScreen,
-} from './apps/parent/ParentOnboardingScreens';
-import {
   ParentCreateAccountScreen,
   ParentSignInScreen,
 } from './apps/parent/ParentAuthScreens';
@@ -21,7 +17,6 @@ import { ParentHomeScreen } from './apps/parent/ParentHomeScreen';
 import { ParentDiaperCareScreen } from './apps/parent/ParentDiaperCareScreen';
 import { LogDiaperChangeScreen } from './apps/parent/LogDiaperChangeScreen';
 import { ParentNotificationsScreen } from './apps/parent/ParentNotificationsScreen';
-import { ParentDevicesScreen } from './apps/parent/ParentDevicesScreen';
 import { ParentCaregiversScreen } from './apps/parent/ParentCaregiversScreen';
 import { CareJournalScreen } from './apps/parent/CareJournalScreen';
 import {
@@ -35,10 +30,11 @@ import { AuthFrame } from './components/AuthFrame';
 import { AdminConsole } from './apps/admin/AdminConsole';
 import { AdminSignIn } from './apps/admin/AdminSignIn';
 import { useIsDesktop } from './hooks/useIsDesktop';
+import { useLang } from './i18n';
 
 // Screens that have a desktop layout (sidebar + wide content). Sign-in, onboarding
 // and single-form screens stay as a centered phone-width card on desktop.
-const WIDE_ROUTES = /^\/(staff\/(sign-in|babies|dashboard|timeline|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile|devices|caregivers)|admin|admin\/sign-in)$/;
+const WIDE_ROUTES = /^\/(staff\/(sign-in|babies|dashboard|timeline|alerts|history|devices)|parent\/(sign-in|create-account|home|diaper|updates|journal|profile|caregivers)|admin|admin\/sign-in)$/;
 
 function RequireStaff({ children }: { children: React.ReactNode }) {
   const { staffUser } = useAppState();
@@ -119,8 +115,8 @@ function AppShell() {
 
           {/* Parent App (P01-P12) */}
           <Route path="/parent/splash" element={<ParentSplashScreen />} />
-          <Route path="/parent/onboarding-1" element={<ParentOnboardingOneScreen />} />
-          <Route path="/parent/onboarding-2" element={<ParentOnboardingTwoScreen />} />
+          <Route path="/parent/onboarding-1" element={<Navigate to="/parent/sign-in" replace />} />
+          <Route path="/parent/onboarding-2" element={<Navigate to="/parent/sign-in" replace />} />
           <Route path="/parent/sign-in" element={<AuthFrame role="parent"><ParentSignInScreen /></AuthFrame>} />
           <Route path="/parent/create-account" element={<AuthFrame role="parent"><ParentCreateAccountScreen /></AuthFrame>} />
           <Route
@@ -179,14 +175,8 @@ function AppShell() {
               </RequireParent>
             }
           />
-          <Route
-            path="/parent/devices"
-            element={
-              <RequireParent>
-                <ParentDevicesScreen />
-              </RequireParent>
-            }
-          />
+          {/* Devices now live in the profile, one card per child */}
+          <Route path="/parent/devices" element={<Navigate to="/parent/profile" replace />} />
           <Route
             path="/parent/edit-profile"
             element={
@@ -206,14 +196,22 @@ function AppShell() {
 // In the installed iOS / Android app, "/" opens the role chooser, not the marketing page.
 const isNativeApp = Capacitor.isNativePlatform();
 
+/** Redrawn from scratch when the language changes; signed-in state lives above. */
+function LocalizedRoutes() {
+  const lang = useLang();
+  return (
+    <Routes key={lang}>
+      <Route path="/" element={isNativeApp ? <AppStart /> : <LandingPage />} />
+      <Route path="*" element={<AppShell />} />
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
     <AppStateProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={isNativeApp ? <AppStart /> : <LandingPage />} />
-          <Route path="*" element={<AppShell />} />
-        </Routes>
+        <LocalizedRoutes />
       </BrowserRouter>
     </AppStateProvider>
   );

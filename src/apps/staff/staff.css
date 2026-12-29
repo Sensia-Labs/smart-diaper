@@ -256,8 +256,16 @@
 .baby-card__chips {
   margin-top: 10px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  gap: 6px;
+}
+
+.baby-card__chips .status-chip {
+  min-width: 0;
+  padding-inline: 7px;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .baby-card__chip-col {
@@ -478,14 +486,14 @@
 }
 
 .staff-signin__badge {
-  width: 108px;
+  padding: 0 24px;
   height: 52px;
   border-radius: 26px;
   background: var(--s-lime);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.8px;
   color: var(--s-ink);

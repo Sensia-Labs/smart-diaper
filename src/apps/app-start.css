@@ -6,9 +6,9 @@
   width: 100%;
 }
 .start__top { display: grid; justify-items: start; gap: 6px; }
-.start__logo { width: 52px; height: 52px; border-radius: 16px; background: #d4e77c; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(16,17,23,.08); }
+.start__logo { width: 52px; height: 52px; border-radius: 16px; background: #0f1115; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(16,17,23,.08); }
 .start__logo svg { width: 28px; height: 28px; }
-.start__word { margin: 8px 0 0; font: 800 54px/1 Manrope, sans-serif; letter-spacing: -.05em; }
+.start__word { margin: 8px 0 0; font: 800 48px/1 Manrope, sans-serif; letter-spacing: -.05em; }
 .start__tag { margin: 0; font: 500 17px/1.4 Inter, sans-serif; color: #33391c; }
 .start__art { width: 72%; max-width: 300px; align-self: center; margin: 4px 0; border-radius: 24px; }
 .start__actions { margin-top: auto; display: grid; gap: 10px; }

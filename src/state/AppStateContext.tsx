@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { connectModule, scanForModule } from '../ble/diaperSensor';
 import { BLE_CONFIG } from '../ble/config';
-import { api } from '../api/client';
+import { cancelPlannedWet, enableNotifications, notifySimulatedWet, notifyWet, planSimulatedWet } from '../notify';
+import { api, SessionExpiredError, signOutSession, isDemoMode } from '../api/client';
 import type {
   AlertItem,
   Baby,
@@ -103,14 +104,13 @@ interface AppStateContextValue {
   signOutParent: () => void;
   updateParentAccount: (updates: Partial<ParentAccount>) => Promise<{ ok: boolean; error?: string }>;
   parentBabies: ParentBaby[];
-  selectedParentBabyId: string;
-  selectParentBaby: (babyId: string) => void;
   createParentBaby: (name: string, birthDateLabel?: string) => Promise<boolean>;
-  setParentSensor: (babyId: string, connected: boolean, sensorId?: string) => Promise<boolean>;
+  setParentSensor: (babyId: string, connected: boolean, sensorId?: string) => Promise<{ ok: boolean; error?: string }>;
   /** Live Bluetooth / simulated readings per baby. */
   liveSensors: Record<string, LiveSensor>;
-  connectLiveSensor: (babyId: string) => Promise<{ ok: boolean; error?: string }>;
-  simulateLiveSensor: (babyId: string) => void;
+  connectLiveSensor: (babyId: string) => Promise<{ ok: boolean; error?: string; notifications?: boolean }>;
+  /** Resolves with whether phone notifications are allowed. */
+  simulateLiveSensor: (babyId: string) => Promise<{ notifications: boolean }>;
   stopLiveSensor: (babyId: string) => Promise<void>;
   diaperLogs: DiaperLog[];
   feedLogs: FeedLog[];
@@ -164,7 +164,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     writeSession(PARENT_SESSION_KEY, account);
   };
   const [parentBabies, setParentBabies] = useState<ParentBaby[]>([]);
-  const [selectedParentBabyId, setSelectedParentBabyId] = useState<string>('');
   const [diaperLogs, setDiaperLogs] = useState<DiaperLog[]>([]);
   const [feedLogs, setFeedLogs] = useState<FeedLog[]>([]);
   const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([]);
@@ -183,7 +182,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const loadParentBootstrap = async (accountId: string, keepSelection = false) => {
+  const loadParentBootstrap = async (accountId: string) => {
     const data = await api.fetchParentBootstrap(accountId);
     if (!data.account) throw new Error('Account not found.');
     setParentAccount(data.account);
@@ -192,9 +191,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setFeedLogs(data.feedLogs);
     setSleepLogs(data.sleepLogs);
     setParentNotifications(data.notifications);
-    setSelectedParentBabyId((current) =>
-      keepSelection && data.babies.some((b) => b.id === current) ? current : data.babies[0]?.id ?? '',
-    );
+  };
+
+  // No network, or a server still waking up, must not sign anyone out: try again.
+  const restore = (key: string, load: () => Promise<unknown>, signOut: () => void) => {
+    load().catch((err: unknown) => {
+      if (isDemoMode || err instanceof SessionExpiredError) signOut();
+      else setTimeout(() => { if (readSession(key)) restore(key, load, signOut); }, 5000);
+    });
   };
 
   // Restore saved sessions once on start-up. If the account no longer exists
@@ -203,11 +207,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const savedStaff = readSession<StaffUser>(STAFF_SESSION_KEY);
     if (savedStaff) {
-      loadStaffBootstrap(savedStaff.id).catch(() => signOutStaff());
+      restore(STAFF_SESSION_KEY, () => loadStaffBootstrap(savedStaff.id), signOutStaff);
     }
     const savedParent = readSession<ParentAccount>(PARENT_SESSION_KEY);
     if (savedParent) {
-      loadParentBootstrap(savedParent.id).catch(() => signOutParent());
+      restore(PARENT_SESSION_KEY, () => loadParentBootstrap(savedParent.id), signOutParent);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -221,7 +225,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
   const resyncParent = (err: unknown) => {
     console.error('[cini] parent update failed, reloading from server:', err);
-    if (parentAccount) loadParentBootstrap(parentAccount.id, true).catch(() => {});
+    if (parentAccount) loadParentBootstrap(parentAccount.id).catch(() => {});
   };
 
   // ---- Staff auth -----------------------------------------------------------
@@ -237,6 +241,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutStaff = () => {
+    void signOutSession('staff');
     setStaffUser(null);
     setBabies([]);
     setDiapers([]);
@@ -263,7 +268,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setFeedLogs([]);
       setSleepLogs([]);
       setParentNotifications([]);
-      setSelectedParentBabyId('');
       return { ok: true };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : 'Could not create account.' };
@@ -281,13 +285,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutParent = () => {
+    void signOutSession('parent');
+    Object.keys(stopFns.current).forEach((id) => void stopLiveSensor(id));
     setParentAccount(null);
     setParentBabies([]);
     setDiaperLogs([]);
     setFeedLogs([]);
     setSleepLogs([]);
     setParentNotifications([]);
-    setSelectedParentBabyId('');
   };
 
   const updateParentAccount = async (updates: Partial<ParentAccount>) => {
@@ -301,20 +306,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const selectParentBaby = (babyId: string) => {
-    if (parentBabies.some((b) => b.id === babyId)) {
-      setSelectedParentBabyId(babyId);
-    }
-  };
-
   const setParentSensor = async (babyId: string, connected: boolean, sensorId?: string) => {
-    if (!parentAccount) return false;
+    if (!parentAccount) return { ok: false, error: 'You are signed out.' };
     try {
       const { baby } = await api.setParentSensor(parentAccount.id, babyId, connected, sensorId);
+      if (!connected) { try { localStorage.removeItem(`cini:ble:device:${babyId}`); } catch { /* storage unavailable */ } }
       setParentBabies((list) => list.map((b) => (b.id === babyId ? { ...b, ...baby } : b)));
-      return true;
-    } catch {
-      return false;
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : 'Could not save the device.' };
     }
   };
 
@@ -323,7 +323,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const stopFns = useRef<Record<string, () => Promise<void> | void>>({});
   const wetRef = useRef<Record<string, boolean>>({});
 
-  const raiseWetAlert = (babyId: string, pct: number) => {
+  const raiseWetAlert = (babyId: string, pct: number, simulated: boolean) => {
     const baby = parentBabies.find((b) => b.id === babyId);
     const name = baby?.name ?? 'Your baby';
     const now = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -343,36 +343,46 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       ...prev,
     ]);
     try { navigator.vibrate?.([300, 120, 300]); } catch { /* not supported */ }
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      try { new Notification('Moisture detected', { body: `${name}’s diaper is wet. Time for a fresh one.`, icon: '/favicon.svg' }); } catch { /* ignore */ }
-    }
+    void (simulated ? notifySimulatedWet(babyId, name) : notifyWet(babyId, name));
   };
 
   const handleReading = (babyId: string, mode: LiveSensor['mode'], moisturePct: number, batteryPct?: number) => {
     setLiveSensors((prev) => ({ ...prev, [babyId]: { mode, moisturePct, batteryPct, updatedAt: Date.now() } }));
     const wet = moisturePct >= BLE_CONFIG.threshold;
     // Alert once per wetting; re-arm when the reading drops well below the threshold (fresh diaper).
-    if (wet && !wetRef.current[babyId]) raiseWetAlert(babyId, moisturePct);
+    if (wet && !wetRef.current[babyId]) raiseWetAlert(babyId, moisturePct, mode === 'simulated');
     if (wet) wetRef.current[babyId] = true;
     else if (moisturePct < BLE_CONFIG.threshold - 15) wetRef.current[babyId] = false;
-  };
-
-  const askNotificationPermission = () => {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
   };
 
   const stopLiveSensor = async (babyId: string) => {
     const stop = stopFns.current[babyId];
     delete stopFns.current[babyId];
     await stop?.();
+    await cancelPlannedWet(babyId);
     setLiveSensors((prev) => { const next = { ...prev }; delete next[babyId]; return next; });
   };
 
   const connectLiveSensor = async (babyId: string) => {
-    askNotificationPermission();
+    const notifications = await enableNotifications();
     await stopLiveSensor(babyId);
     try {
       const { deviceId, name } = await scanForModule();
+      const sensorId = name.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
+      const owner = parentBabies.find((b) => b.id !== babyId && b.sensorId === sensorId);
+      if (owner) return { ok: false, error: `That module already belongs to ${owner.name}. Each child needs their own.` };
+      // Only the module already paired with this baby is accepted: a look-alike
+      // device advertising the same name prefix is refused.
+      const baby = parentBabies.find((b) => b.id === babyId);
+      const bondKey = `cini:ble:device:${babyId}`;
+      const bonded = (() => { try { return localStorage.getItem(bondKey); } catch { return null; } })();
+      if (baby?.sensorId && baby.sensorId !== sensorId) {
+        throw new Error(`This is not the module paired with ${baby.name} (${baby.sensorId}). Remove that module first to use another one.`);
+      }
+      if (bonded && bonded !== deviceId && baby?.sensorId) {
+        throw new Error(`This device is not the one paired with ${baby.name}. Remove the module and pair it again if it was replaced.`);
+      }
+      try { localStorage.setItem(bondKey, deviceId); } catch { /* storage unavailable */ }
       setLiveSensors((prev) => ({ ...prev, [babyId]: { mode: 'connecting', moisturePct: 0, updatedAt: Date.now() } }));
       const stop = await connectModule(
         deviceId,
@@ -380,8 +390,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         () => setLiveSensors((prev) => { const next = { ...prev }; delete next[babyId]; return next; }),
       );
       stopFns.current[babyId] = stop;
-      await setParentSensor(babyId, true, name.toUpperCase());
-      return { ok: true };
+      const saved = await setParentSensor(babyId, true, sensorId);
+      if (!saved.ok) {
+        await stopLiveSensor(babyId);
+        return saved;
+      }
+      return { ok: true, notifications };
     } catch (e) {
       setLiveSensors((prev) => { const next = { ...prev }; delete next[babyId]; return next; });
       const msg = e instanceof Error ? e.message : String(e);
@@ -390,18 +404,23 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   /** Demo without hardware: the reading climbs from dry to wet over ~20 s. */
-  const simulateLiveSensor = (babyId: string) => {
-    askNotificationPermission();
-    void stopLiveSensor(babyId).then(() => {
-      let pct = 5;
-      wetRef.current[babyId] = false;
+  const simulateLiveSensor = async (babyId: string) => {
+    const start = 5, step = 6, everyMs = 1500;
+    const notifications = await enableNotifications();
+    await stopLiveSensor(babyId);
+    if (notifications) {
+      const name = parentBabies.find((b) => b.id === babyId)?.name ?? 'Your baby';
+      await planSimulatedWet(babyId, name, Math.ceil((BLE_CONFIG.threshold - start) / step) * everyMs);
+    }
+    let pct = start;
+    wetRef.current[babyId] = false;
+    handleReading(babyId, 'simulated', pct, 88);
+    const timer = window.setInterval(() => {
+      pct = Math.min(100, pct + step);
       handleReading(babyId, 'simulated', pct, 88);
-      const timer = window.setInterval(() => {
-        pct = Math.min(100, pct + 6);
-        handleReading(babyId, 'simulated', pct, 88);
-      }, 1500);
-      stopFns.current[babyId] = () => window.clearInterval(timer);
-    });
+    }, everyMs);
+    stopFns.current[babyId] = () => window.clearInterval(timer);
+    return { notifications };
   };
 
   const createParentBaby = async (name: string, birthDateLabel?: string) => {
@@ -631,8 +650,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         signOutParent,
         updateParentAccount,
         parentBabies,
-        selectedParentBabyId,
-        selectParentBaby,
         createParentBaby,
         setParentSensor,
         liveSensors,

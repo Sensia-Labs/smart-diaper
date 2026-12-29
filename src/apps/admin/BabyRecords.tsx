@@ -1,0 +1,166 @@
+// "Baby records": one complete record per NICU baby, with a list on the left,
+// the selected record on the right, CSV export of every record and printing.
+import { useMemo, useState } from 'react';
+import type { BabyRecord } from '../../types/cini';
+import { locale, t as tr } from '../../i18n';
+
+const fmt = (v?: string) => {
+  if (!v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? v : d.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+const yes = (b: boolean) => (b ? tr('Yes') : tr('No'));
+
+function toCsv(records: BabyRecord[], staffName: (id: string) => string) {
+  const rows: (string | number)[][] = [[
+    'Baby ID', 'Gestational age', 'Authorized staff', 'Diaper sensor', 'Sensor connected', 'Battery %', 'Moisture',
+    'Last sync', 'Garment temp °C', 'Garment SpO2 %', 'Active alerts', 'Total alerts', 'Care records', 'Last care record',
+  ].map((h) => tr(h))];
+  for (const r of records) {
+    rows.push([
+      r.id, `${r.gestationalAge.weeks}w+${r.gestationalAge.days}d`, r.authorizedStaffIds.map(staffName).join('; '),
+      r.diaper?.id ?? '', r.diaper ? yes(r.diaper.connected) : '', r.diaper?.batteryPct ?? '', r.diaper?.moistureLevel ?? '',
+      r.diaper?.lastSync ?? '', r.garment?.tempC ?? '', r.garment?.spo2 ?? '',
+      r.alerts.filter((a) => a.status === 'active').length, r.alerts.length, r.careRecords.length, r.careRecords[0]?.savedAt ?? '',
+    ]);
+  }
+  // Quote every cell and neutralise spreadsheet formulas.
+  const cell = (v: string | number) => {
+    let s = String(v);
+    if (/^[=+\-@]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  return rows.map((r) => r.map(cell).join(',')).join('\r\n');
+}
+
+export function BabyRecords({ records, staffName, query }: {
+  records: BabyRecord[];
+  staffName: (id: string) => string;
+  query: string;
+}) {
+  const q = query.trim().toLowerCase();
+  const list = useMemo(() => records.filter((r) => !q || r.id.toLowerCase().includes(q)
+    || (r.diaper?.id ?? '').toLowerCase().includes(q)
+    || r.authorizedStaffIds.some((id) => staffName(id).toLowerCase().includes(q))), [records, q, staffName]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const rec = list.find((r) => r.id === picked) ?? list[0];
+
+  const exportCsv = () => {
+    const blob = new Blob(['\ufeff' + toCsv(records, staffName)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `baby-records-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  if (records.length === 0) return <section className="adm-card"><p className="adm-muted">{tr('No NICU babies yet. Add one from the NICU babies tab.')}</p></section>;
+
+  return (
+    <div className="rec">
+      <div className="rec-tools">
+        <span className="adm-muted">{records.length > 1 ? tr('{0} records', records.length) : tr('1 record')}</span>
+        <span className="live-bar__sp" />
+        <button type="button" className="adm-btn adm-btn--line" onClick={() => window.print()}>{tr('Print record')}</button>
+        <button type="button" className="adm-btn adm-btn--line" onClick={exportCsv}>{tr('Export all (CSV)')}</button>
+      </div>
+
+      <div className="rec-grid">
+        <ul className="rec-list adm-card" aria-label={tr('Babies')}>
+          {list.length === 0 && <li className="adm-muted">{tr('No record matches your search.')}</li>}
+          {list.map((r) => {
+            const active = r.alerts.filter((a) => a.status === 'active').length;
+            return (
+              <li key={r.id}>
+                <button type="button" className={rec?.id === r.id ? 'is-active' : ''} onClick={() => setPicked(r.id)}>
+                  <span className="adm-mono">{r.id}</span>
+                  <small>{tr('{0}w + {1}d', r.gestationalAge.weeks, r.gestationalAge.days)} · {tr('Care records: {0}', r.careRecords.length)}</small>
+                  {active > 0 && <span className="adm-pill adm-pill--warn">{active}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {rec && (
+          <article className="rec-detail" aria-label={tr('Record for {0}', rec.id)}>
+            <header className="adm-card rec-head">
+              <div>
+                <p className="adm-sec rec-eyebrow">{tr('NICU baby record')}</p>
+                <h2 className="adm-mono">{rec.id}</h2>
+                <p className="adm-muted">{tr('Gestational age {0} weeks + {1} days', rec.gestationalAge.weeks, rec.gestationalAge.days)}</p>
+              </div>
+              <div className="rec-team">
+                <p className="adm-sec rec-eyebrow">{tr('Care team')}</p>
+                {rec.authorizedStaffIds.length
+                  ? rec.authorizedStaffIds.map((id) => <span key={id} className="adm-chip">{staffName(id)}</span>)
+                  : <span className="adm-pill adm-pill--warn">{tr('No staff assigned')}</span>}
+              </div>
+            </header>
+
+            <div className="rec-devices">
+              <section className="adm-card">
+                <h3>{tr('Diaper sensor')}</h3>
+                {rec.diaper ? (
+                  <dl>
+                    <dt>{tr('Module')}</dt><dd className="adm-mono">{rec.diaper.id}</dd>
+                    <dt>{tr('Status')}</dt><dd>{rec.diaper.connected ? <span className="adm-pill adm-pill--ok">{tr('Online')}</span> : <span className="adm-pill adm-pill--warn">{tr('Offline')}</span>}</dd>
+                    <dt>{tr('Battery')}</dt><dd>{rec.diaper.batteryPct}%</dd>
+                    <dt>{tr('Moisture')}</dt><dd>{rec.diaper.moistureLevel === 'high' ? <span className="adm-pill adm-pill--warn">{tr('High')}</span> : <span className="adm-pill adm-pill--ok">{tr('Dry')}</span>}</dd>
+                    <dt>{tr('Last sync')}</dt><dd>{fmt(rec.diaper.lastSync)}</dd>
+                  </dl>
+                ) : <p className="adm-muted">{tr('No sensor paired.')}</p>}
+              </section>
+              <section className="adm-card">
+                <h3>{tr('Garment monitor')}</h3>
+                {rec.garment ? (
+                  <dl>
+                    <dt>{tr('Device')}</dt><dd className="adm-mono">{rec.garment.id}</dd>
+                    <dt>{tr('Status')}</dt><dd>{rec.garment.connected ? <span className="adm-pill adm-pill--ok">{tr('Online')}</span> : <span className="adm-pill adm-pill--warn">{tr('Offline')}</span>}</dd>
+                    <dt>{tr('Temperature')}</dt><dd>{rec.garment.tempC} °C</dd>
+                    <dt>{tr('SpO₂')}</dt><dd>{rec.garment.spo2}%</dd>
+                    <dt>{tr('Last seen')}</dt><dd>{fmt(rec.garment.lastSeen)}</dd>
+                  </dl>
+                ) : <p className="adm-muted">{tr('No garment paired.')}</p>}
+              </section>
+            </div>
+
+            <section className="adm-card">
+              <h3>{tr('Alerts')} <span className="adm-muted">({rec.alerts.length})</span></h3>
+              {rec.alerts.length === 0 ? <p className="adm-muted">{tr('No alerts recorded.')}</p> : (
+                <ol className="rec-timeline">
+                  {rec.alerts.map((a) => (
+                    <li key={a.id} className={a.status === 'active' ? 'is-warn' : ''}>
+                      <div><b>{tr(a.title)}</b> <span className={`adm-pill ${a.status === 'active' ? 'adm-pill--warn' : 'adm-pill--ok'}`}>{a.status === 'active' ? tr('Active') : tr('Resolved')}</span></div>
+                      <p>{tr(a.detail)}</p>
+                      <small>{a.family === 'care' ? tr('Care') : tr('Technical')} · {tr('raised {0}', fmt(a.raisedAt))}{a.acknowledgedBy ? ` · ${tr('acknowledged by {0}', a.acknowledgedBy)}` : ''}{a.resolvedAt ? ` · ${tr('resolved {0}', fmt(a.resolvedAt))}` : ''}</small>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+
+            <section className="adm-card">
+              <h3>{tr('Care records')} <span className="adm-muted">({rec.careRecords.length})</span></h3>
+              {rec.careRecords.length === 0 ? <p className="adm-muted">{tr('No care records yet.')}</p> : (
+                <div className="adm-table-wrap rec-table">
+                  <table className="adm-table">
+                    <thead><tr><th>{tr('Saved')}</th><th>{tr('By')}</th><th>{tr('Diaper changed')}</th><th>{tr('Diaper checked')}</th><th>{tr('Skin inspected')}</th></tr></thead>
+                    <tbody>
+                      {rec.careRecords.map((c) => (
+                        <tr key={c.id}>
+                          <td>{fmt(c.savedAt)}</td><td>{c.savedBy}</td>
+                          <td>{yes(c.diaperChanged)}</td><td>{yes(c.diaperChecked)}</td><td>{yes(c.skinInspected)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </article>
+        )}
+      </div>
+    </div>
+  );
+}

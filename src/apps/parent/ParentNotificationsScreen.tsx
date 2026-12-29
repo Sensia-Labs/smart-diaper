@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { ParentShell } from './ParentShell';
+import { t } from '../../i18n';
 
 export function ParentNotificationsScreen() {
   const {
     parentNotifications,
+    parentBabies,
     unreadNotificationCount,
     markNotificationRead,
     markAllNotificationsRead,
@@ -20,8 +22,11 @@ export function ParentNotificationsScreen() {
   const todayItems = visible.filter((n) => n.group === 'TODAY');
   const earlierItems = visible.filter((n) => n.group === 'EARLIER');
 
+  const nameOf = (babyId: string) => parentBabies.find((b) => b.id === babyId)?.name;
+
   const renderCard = (
     id: string,
+    babyId: string,
     title: string,
     body: string,
     timeLabel: string,
@@ -54,8 +59,9 @@ export function ParentNotificationsScreen() {
             <img src={iconSrc} alt="" width={20} height={20} />
           </span>
           <span style={{ flex: 1 }}>
+            {nameOf(babyId) && <span className="journal-entry__baby">{nameOf(babyId)}</span>}
             <span className="parent-list-row__title" style={{ display: 'block' }}>
-              {title}
+              {t(title)}
             </span>
             <span
               style={{
@@ -66,7 +72,7 @@ export function ParentNotificationsScreen() {
                 color: '#70727a',
               }}
             >
-              {body}
+              {t(body)}
             </span>
             <span
               style={{
@@ -76,13 +82,13 @@ export function ParentNotificationsScreen() {
                 color: '#70727a',
               }}
             >
-              {timeLabel}
+              {t(timeLabel)}
             </span>
           </span>
           {unread && (
             <img
               src="/assets/parent/unread-dot.svg"
-              alt="Unread"
+              alt={t('Unread')}
               width={6}
               height={6}
               style={{ marginTop: 6 }}
@@ -97,22 +103,22 @@ export function ParentNotificationsScreen() {
     <ParentShell activeTab="updates">
       <div className="parent-top">
         <div>
-          <h1 className="parent-greeting">Your updates</h1>
+          <h1 className="parent-greeting">{t('Your updates')}</h1>
           <p className="parent-subtitle">
-            {unreadNotificationCount} unread · Just the things that matter
+            {t('{0} unread · Just the things that matter', unreadNotificationCount)}
           </p>
         </div>
         <button
           type="button"
           className="parent-icon-circle"
-          aria-label="Mark all updates read"
+          aria-label={t('Mark all updates read')}
           onClick={markAllNotificationsRead}
         >
           <img src="/assets/parent/check-all.svg" alt="" width={22} height={22} />
         </button>
       </div>
 
-      <div className="parent-segmented" role="tablist" aria-label="Update filters">
+      <div className="parent-segmented" role="tablist" aria-label={t('Update filters')}>
         <button
           type="button"
           role="tab"
@@ -122,7 +128,7 @@ export function ParentNotificationsScreen() {
           }`}
           onClick={() => setFilter('all')}
         >
-          All ({unreadNotificationCount})
+          {t('All ({0})', unreadNotificationCount)}
         </button>
         <button
           type="button"
@@ -133,7 +139,7 @@ export function ParentNotificationsScreen() {
           }`}
           onClick={() => setFilter('care')}
         >
-          Care
+          {t('Care')}
         </button>
         <button
           type="button"
@@ -144,17 +150,17 @@ export function ParentNotificationsScreen() {
           }`}
           onClick={() => setFilter('device')}
         >
-          Device
+          {t('Device')}
         </button>
       </div>
 
       {todayItems.length > 0 && (
         <>
           <p className="parent-caps parent-caps--muted" style={{ marginBottom: -8 }}>
-            TODAY
+            {t('TODAY')}
           </p>
           {todayItems.map((n) =>
-            renderCard(n.id, n.title, n.body, n.timeLabel, n.unread, n.icon, false),
+            renderCard(n.id, n.babyId, n.title, n.body, n.timeLabel, n.unread, n.icon, false),
           )}
         </>
       )}
@@ -162,10 +168,10 @@ export function ParentNotificationsScreen() {
       {earlierItems.length > 0 && (
         <>
           <p className="parent-caps parent-caps--muted" style={{ marginBottom: -8 }}>
-            EARLIER
+            {t('EARLIER')}
           </p>
           {earlierItems.map((n) =>
-            renderCard(n.id, n.title, n.body, n.timeLabel, n.unread, n.icon, true),
+            renderCard(n.id, n.babyId, n.title, n.body, n.timeLabel, n.unread, n.icon, true),
           )}
         </>
       )}
@@ -180,10 +186,10 @@ export function ParentNotificationsScreen() {
           <img src="/assets/parent/bell-prefs.svg" alt="" width={24} height={24} />
           <span style={{ flex: 1 }}>
             <span className="parent-list-row__title" style={{ display: 'block' }}>
-              Make updates work for you
+              {t('Make updates work for you')}
             </span>
             <span className="parent-list-row__sub" style={{ display: 'block', marginTop: 4 }}>
-              Choose your reminders and quiet hours.
+              {t('Choose your reminders and quiet hours.')}
             </span>
             <span
               style={{
@@ -196,7 +202,7 @@ export function ParentNotificationsScreen() {
                 color: '#101117',
               }}
             >
-              <span>Manage preferences</span>
+              <span>{t('Manage preferences')}</span>
               <img src="/assets/parent/chev-ink.svg" alt="" width={16} height={16} />
             </span>
           </span>
@@ -213,7 +219,7 @@ export function ParentNotificationsScreen() {
           <div className="care-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="care-sheet__handle" />
             <h2 className="care-sheet__title" style={{ fontSize: 22 }}>
-              Notification preferences
+              {t('Notification preferences')}
             </h2>
             <label className="care-check-row">
               <input
@@ -230,10 +236,10 @@ export function ParentNotificationsScreen() {
                   <img src="/assets/staff/checkmark.svg" alt="" width={20} height={20} />
                 )}
               </span>
-              <span className="care-check-row__label">Quiet hours (10:00 PM – 7:00 AM)</span>
+              <span className="care-check-row__label">{t('Quiet hours (10:00 PM – 7:00 AM)')}</span>
             </label>
             <PillButton variant="parent-lime" onClick={() => setPrefsOpen(false)}>
-              Done
+              {t('Done')}
             </PillButton>
           </div>
         </div>

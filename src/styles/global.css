@@ -8,6 +8,9 @@
   box-sizing: border-box;
 }
 
+/* Height of the phone's status bar (0 in a browser) */
+:root { --safe-top: env(safe-area-inset-top, 0px); }
+
 html,
 body {
   margin: 0;
@@ -46,13 +49,27 @@ select {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 0;
+  padding: var(--safe-top) 0 0;
+  --bar-bg: #f8f9fb;
+  background: var(--bar-bg);
+}
+.app-stage:has(.adm) { --bar-bg: #101117; }
+@media (min-width: 1100px) { .app-stage { background: none; } }
+
+/* Keeps scrolled text from showing behind the clock and phone icons */
+.app-stage::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  background: var(--bar-bg);
+  z-index: 60;
 }
 
 .mobile-viewport {
   width: 100%;
   max-width: 440px;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   position: relative;
   display: flex;
   flex-direction: column;

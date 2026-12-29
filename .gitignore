@@ -12,6 +12,8 @@ dist-ssr/
 .env.local
 .env.*.local
 server/.env
+.env.neon
+.neon
 
 # Editor & OS
 .DS_Store

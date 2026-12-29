@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { isDemoMode } from '../api/client';
 import { DEMO_ACCOUNTS, resetDemoData } from '../api/demo';
+import { t } from '../i18n';
 
 interface DemoAccessProps {
   role: 'staff' | 'parent';
@@ -25,23 +26,23 @@ export function DemoAccess({ role, onUseDemo, busy = false }: DemoAccessProps) {
     : DEMO_ACCOUNTS.parent.password;
 
   return (
-    <aside className="demo-access" aria-label="Demo account access">
+    <aside className="demo-access" aria-label={t('Demo account access')}>
       <div className="demo-access__top">
-        <span className="demo-access__badge">DEMO MODE</span>
-        <span className="demo-access__note">No backend · saved in this browser</span>
+        <span className="demo-access__badge">{t('DEMO MODE')}</span>
+        <span className="demo-access__note">{t('No backend · saved in this browser')}</span>
       </div>
       <p className="demo-access__lead">
         {isStaff
-          ? 'Explore a NICU workspace with three sample babies, live readings and alerts.'
-          : 'Explore a family profile with sample care logs, sensor updates and a journal.'}
+          ? t('Explore a NICU workspace with three sample babies, live readings and alerts.')
+          : t('Explore a family profile with sample care logs, sensor updates and a journal.')}
       </p>
       <dl className="demo-access__creds">
         <div>
-          <dt>Email</dt>
+          <dt>{t('Email')}</dt>
           <dd>{identifier}</dd>
         </div>
         <div>
-          <dt>Password</dt>
+          <dt>{t('Password')}</dt>
           <dd>{password}</dd>
         </div>
       </dl>
@@ -52,7 +53,7 @@ export function DemoAccess({ role, onUseDemo, busy = false }: DemoAccessProps) {
           onClick={() => void onUseDemo()}
           disabled={busy || resetting}
         >
-          {busy ? 'Opening demo…' : isStaff ? 'Open the demo NICU workspace' : 'Open the demo family'}
+          {busy ? t('Opening demo…') : isStaff ? t('Open the demo NICU workspace') : t('Open the demo family')}
         </button>
         <button
           type="button"
@@ -64,7 +65,7 @@ export function DemoAccess({ role, onUseDemo, busy = false }: DemoAccessProps) {
             window.location.reload();
           }}
         >
-          Reset sample data
+          {t('Reset sample data')}
         </button>
       </div>
     </aside>

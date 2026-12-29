@@ -1,0 +1,23 @@
+# The web app (landing page, parent, staff and admin areas) on Netlify.
+# The API and the database are on Neon.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  VITE_DATA_MODE = "api"
+  VITE_API_URL = "https://br-fragrant-waterfall-bguoye61-api.compute.c-9.eu-central-1.aws.neon.tech/api"
+
+# Addresses such as /admin/sign-in are handled by the app itself.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# No other site may show the app inside a frame.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"

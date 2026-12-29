@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, PillButton } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { StaffShell } from './StaffShell';
+import { t } from '../../i18n';
 
 export function BabyDashboardScreen() {
   const navigate = useNavigate();
@@ -21,11 +22,11 @@ export function BabyDashboardScreen() {
   const garmentConnected = garment?.connected ?? false;
 
   return (
-    <StaffShell title="Baby dashboard" activeTab="dashboard" showBabyPill>
+    <StaffShell title={t('Baby dashboard')} activeTab="dashboard" showBabyPill>
       <Card variant="staff">
         <div className="diaper-hero">
           <div className="diaper-hero__head">
-            <h2 className="diaper-hero__title">Smart Diaper</h2>
+            <h2 className="diaper-hero__title">{t('Smart Diaper')}</h2>
             <div className="diaper-hero__battery">
               <img src="/assets/staff/battery.svg" alt="" width={18} height={18} />
               <span className="staff-mono">{diaper ? `${diaper.batteryPct}%` : '—'}</span>
@@ -42,8 +43,8 @@ export function BabyDashboardScreen() {
                 aria-hidden="true"
               />
               <div>
-                <p className="alert-block__headline">High Level —</p>
-                <p className="alert-block__sub">Check Diaper &amp; Skin</p>
+                <p className="alert-block__headline">{t('High Level —')}</p>
+                <p className="alert-block__sub">{t('Check Diaper & Skin')}</p>
               </div>
             </div>
           ) : (
@@ -57,10 +58,10 @@ export function BabyDashboardScreen() {
               />
               <div>
                 <p className="alert-block__headline" style={{ fontSize: 20, lineHeight: '28px' }}>
-                  Dry — Normal
+                  {t('Dry — Normal')}
                 </p>
                 <p className="alert-block__sub" style={{ fontSize: 15, color: '#6b6c76' }}>
-                  No moisture alert active
+                  {t('No moisture alert active')}
                 </p>
               </div>
             </div>
@@ -68,7 +69,7 @@ export function BabyDashboardScreen() {
 
           <div className="diaper-hero__meta">
             <span className="diaper-hero__meta-label">
-              {isHighMoisture ? 'Last detected' : 'Last synced'}
+              {isHighMoisture ? t('Last detected') : t('Last synced')}
             </span>
             <span className="diaper-hero__meta-time staff-mono">
               {(isHighMoisture ? diaper?.lastDetectedAt : diaper?.lastSync) || '—'}
@@ -80,7 +81,7 @@ export function BabyDashboardScreen() {
             leadingIcon={<img src="/assets/staff/care-check.svg" alt="" width={22} height={22} />}
             onClick={() => navigate('/staff/timeline?care=1')}
           >
-            Confirm Check / Change
+            {t('Confirm Check / Change')}
           </PillButton>
         </div>
       </Card>
@@ -90,7 +91,7 @@ export function BabyDashboardScreen() {
           <div className="reading-card">
             <div className="reading-card__head">
               <img src="/assets/staff/temperature.svg" alt="" width={24} height={24} />
-              <span>Temperature</span>
+              <span>{t('Temperature')}</span>
             </div>
             <div className="reading-card__val-row">
               <span className="reading-card__val staff-mono">
@@ -114,10 +115,10 @@ export function BabyDashboardScreen() {
                   width={18}
                   height={18}
                 />
-                <span>{garmentConnected ? 'Within set range' : 'Not live · last known'}</span>
+                <span>{garmentConnected ? t('Within set range') : t('Not live · last known')}</span>
               </div>
               <div className="reading-card__time staff-mono">
-                Last · {garment?.lastSeen ?? '—'}
+                {t('Last · {0}', garment?.lastSeen ?? '—')}
               </div>
             </div>
           </div>
@@ -127,7 +128,7 @@ export function BabyDashboardScreen() {
           <div className="reading-card">
             <div className="reading-card__head">
               <img src="/assets/staff/pulse-oximetry.svg" alt="" width={24} height={24} />
-              <span>SpO2</span>
+              <span>{t('SpO2')}</span>
             </div>
             <div className="reading-card__val-row">
               <span className="reading-card__val staff-mono">
@@ -150,10 +151,10 @@ export function BabyDashboardScreen() {
                   width={18}
                   height={18}
                 />
-                <span>{garmentConnected ? garment?.signalQuality : 'Not live · last known'}</span>
+                <span>{garmentConnected ? t(garment?.signalQuality ?? '') : t('Not live · last known')}</span>
               </div>
               <div className="reading-card__time staff-mono">
-                Last · {garment?.lastSeen ?? '—'}
+                {t('Last · {0}', garment?.lastSeen ?? '—')}
               </div>
             </div>
           </div>
@@ -169,9 +170,9 @@ export function BabyDashboardScreen() {
             onClick={() => navigate('/staff/devices')}
           >
             <div>
-              <p className="notice-card__title">{garment ? 'Garment offline' : 'No garment paired'}</p>
+              <p className="notice-card__title">{garment ? t('Garment offline') : t('No garment paired')}</p>
               <p className="notice-card__body">
-                {garment ? 'Readings are not live. Check the garment sensor.' : 'Pair a smart garment to see live readings.'}
+                {garment ? t('Readings are not live. Check the garment sensor.') : t('Pair a smart garment to see live readings.')}
               </p>
             </div>
             <img src="/assets/staff/chevron-right.svg" alt="" width={22} height={22} />
@@ -182,7 +183,7 @@ export function BabyDashboardScreen() {
       <div className="vigilance-note">
         <img src="/assets/staff/vigilance-info.svg" alt="" width={18} height={18} style={{ marginTop: 2 }} />
         <span>
-          Vigilance aid only. Non-diagnostic; does not replace clinical assessment or NICU monitors.
+          {t('Vigilance aid only. Non-diagnostic; does not replace clinical assessment or NICU monitors.')}
         </span>
       </div>
     </StaffShell>

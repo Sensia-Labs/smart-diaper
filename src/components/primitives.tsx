@@ -1,5 +1,6 @@
 import React from 'react';
 import './primitives.css';
+import { t } from '../i18n';
 
 interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'lime' | 'outline' | 'parent-lime' | 'parent-outline';
@@ -130,7 +131,7 @@ export function TabBar({ items, activeId, variant, ariaLabel }: TabBarProps) {
                 />
               </span>
               {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                <span className="cini-tabbar__badge" aria-label={`${item.badgeCount} active`}>
+                <span className="cini-tabbar__badge" aria-label={t('{0} active', item.badgeCount)}>
                   {item.badgeCount}
                 </span>
               )}

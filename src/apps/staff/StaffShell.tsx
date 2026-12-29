@@ -4,6 +4,8 @@ import { TabBar, type TabItem } from '../../components/primitives';
 import { useAppState } from '../../state/AppStateContext';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import './staff.css';
+import { t } from '../../i18n';
+import { LangSwitch } from '../../components/LangSwitch';
 
 interface StaffShellProps {
   title: string;
@@ -39,14 +41,14 @@ export function StaffShell({
   const tabs: TabItem[] = [
     {
       id: 'dashboard',
-      label: 'Dashboard',
+      label: t('Dashboard'),
       activeIconSrc: '/assets/staff/tab-dashboard-active.svg',
       idleIconSrc: '/assets/staff/tab-dashboard-idle.svg',
       onSelect: () => navigate(isDesktop ? '/staff/dashboard' : '/staff/babies'),
     },
     {
       id: 'alerts',
-      label: 'Alerts',
+      label: t('Alerts'),
       activeIconSrc: '/assets/staff/tab-alerts-active.svg',
       idleIconSrc: '/assets/staff/tab-alerts-idle.svg',
       badgeCount: activeAlertCount,
@@ -54,14 +56,14 @@ export function StaffShell({
     },
     {
       id: 'history',
-      label: 'History',
+      label: t('History'),
       activeIconSrc: '/assets/staff/tab-history-idle.svg',
       idleIconSrc: '/assets/staff/tab-history-idle.svg',
       onSelect: () => navigate('/staff/history'),
     },
     {
       id: 'devices',
-      label: 'Devices',
+      label: t('Devices'),
       activeIconSrc: '/assets/staff/tab-devices-active.svg',
       idleIconSrc: '/assets/staff/tab-devices-idle.svg',
       onSelect: () => navigate('/staff/devices'),
@@ -79,12 +81,12 @@ export function StaffShell({
       type="button"
       className="staff-baby-pill"
       onClick={() => navigate('/staff/babies')}
-      title="Switch authorized baby"
+      title={t('Switch authorized baby')}
     >
       <span className="staff-baby-pill__id">{selectedBabyId}</span>
       <span className="staff-baby-pill__ble">
         <img src="/assets/staff/bluetooth-connected.svg" alt="" width={20} height={20} aria-hidden="true" />
-        <span>{selectedDiaper?.connected ? 'Diaper connected' : 'Diaper disconnected'}</span>
+        <span>{selectedDiaper?.connected ? t('Diaper connected') : t('Diaper disconnected')}</span>
       </span>
     </button>
   );
@@ -100,13 +102,13 @@ export function StaffShell({
 
     return (
       <div className="staff-theme desk">
-        <aside className="desk-side" aria-label="NICU workspace">
+        <aside className="desk-side" aria-label={t('NICU workspace')}>
           <div className="desk-side__brand">
-            <span className="staff-header__wordmark">CINI</span>
-            <span className="staff-header__workspace">NICU workspace</span>
+            <span className="staff-header__wordmark">Smart Diaper</span>
+            <span className="staff-header__workspace">{t('NICU workspace')}</span>
           </div>
 
-          <nav className="desk-nav" aria-label="Staff workspace navigation">
+          <nav className="desk-nav" aria-label={t('Staff workspace navigation')}>
             {tabs.map((t) => {
               const active = t.id === activeTab;
               return (
@@ -126,7 +128,7 @@ export function StaffShell({
           </nav>
 
           <div className="desk-side__section">
-            <p className="desk-side__label">Authorized babies · {authorizedBabies.length}</p>
+            <p className="desk-side__label">{t('Authorized babies · {0}', authorizedBabies.length)}</p>
             <ul className="desk-babies">
               {sortedBabies.map((b) => {
                 const hasAlert = alerts.some((x) => x.babyId === b.id && x.status === 'active');
@@ -146,7 +148,7 @@ export function StaffShell({
                       <span className={`desk-baby__dot ${hasAlert ? 'desk-baby__dot--alert' : ''}`} aria-hidden="true" />
                       <span className="desk-baby__id">{b.id}</span>
                       <span className="desk-baby__meta">
-                        {hasAlert ? (wet ? 'Check' : 'Attention') : `${b.gestationalAge.weeks}w+${b.gestationalAge.days}d`}
+                        {hasAlert ? (wet ? t('Check') : t('Attention')) : t('{0}w+{1}d', b.gestationalAge.weeks, b.gestationalAge.days)}
                       </span>
                     </button>
                   </li>
@@ -155,12 +157,13 @@ export function StaffShell({
             </ul>
           </div>
 
+          <LangSwitch />
           <div className="desk-side__account">
             <div>
-              <p className="desk-side__name">{staffUser?.name ?? 'Clinical Staff'}</p>
-              <p className="desk-side__role">{staffUser?.role ?? 'NICU Workspace'}</p>
+              <p className="desk-side__name">{staffUser?.name ?? t('Clinical Staff')}</p>
+              <p className="desk-side__role">{t(staffUser?.role ?? 'NICU Workspace')}</p>
             </div>
-            <button type="button" className="desk-side__signout" onClick={signOut}>Sign out</button>
+            <button type="button" className="desk-side__signout" onClick={signOut}>{t('Sign out')}</button>
           </div>
         </aside>
 
@@ -184,14 +187,14 @@ export function StaffShell({
       <header className="staff-header">
         <div className="staff-header__top">
           <div className="staff-header__brand">
-            <span className="staff-header__wordmark">CINI</span>
-            <span className="staff-header__workspace">NICU workspace</span>
+            <span className="staff-header__wordmark">Smart Diaper</span>
+            <span className="staff-header__workspace">{t('NICU workspace')}</span>
           </div>
           <div className="staff-account-wrap">
             <button
               type="button"
               className="staff-account-btn"
-              aria-label="Staff account menu"
+              aria-label={t('Staff account menu')}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((prev) => !prev)}
             >
@@ -199,10 +202,11 @@ export function StaffShell({
             </button>
             {menuOpen && (
               <div className="staff-account-menu" role="menu">
-                <p className="staff-account-menu__name">{staffUser?.name ?? 'Clinical Staff'}</p>
-                <p className="staff-account-menu__role">{staffUser?.role ?? 'NICU Workspace'}</p>
+                <p className="staff-account-menu__name">{staffUser?.name ?? t('Clinical Staff')}</p>
+                <p className="staff-account-menu__role">{t(staffUser?.role ?? 'NICU Workspace')}</p>
+                <LangSwitch />
                 <button type="button" className="staff-account-menu__signout" onClick={signOut}>
-                  Sign out
+                  {t('Sign out')}
                 </button>
               </div>
             )}
@@ -215,7 +219,7 @@ export function StaffShell({
 
       <main className="staff-content">{children}</main>
 
-      <TabBar items={tabs} activeId={activeTab} variant="staff" ariaLabel="Staff workspace navigation" />
+      <TabBar items={tabs} activeId={activeTab} variant="staff" ariaLabel={t('Staff workspace navigation')} />
     </div>
   );
 }

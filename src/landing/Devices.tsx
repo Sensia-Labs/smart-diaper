@@ -45,7 +45,7 @@ export function Phone({ src, alt, kind = 'ios', width = 300, time, className = '
   );
 }
 
-export function Laptop({ src, alt, title = 'CINI · NICU workspace', className = '' }: { src: string; alt: string; title?: string; className?: string }) {
+export function Laptop({ src, alt, title = 'Smart Diaper · NICU workspace', className = '' }: { src: string; alt: string; title?: string; className?: string }) {
   return (
     <figure className={`dv-laptop ${className}`}>
       <div className="dv-laptop__lid">

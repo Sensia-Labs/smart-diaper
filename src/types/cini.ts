@@ -149,8 +149,16 @@ export interface AdminUser {
   email: string;
 }
 
+export interface AdminProfile extends AdminUser {
+  location: string;
+  createdAt: string;
+  lastSignInAt: string | null;
+}
+
 export interface AdminStaffRow extends StaffUser {
   babyIds: string[];
+  createdAt?: string | null;
+  lastSignInAt?: string | null;
 }
 
 export interface AdminBabyRow {
@@ -167,12 +175,28 @@ export interface AdminParentRow {
   name: string;
   email: string;
   babyCount: number;
+  phone?: string;
+  sharedCaregivers?: string;
+  createdAt?: string | null;
+  lastSignInAt?: string | null;
+  verifiedAt?: string | null;
+  babies?: { id: string; name: string; birthDateLabel: string; ageSubtitle: string; diaperConnected: boolean; sensorId?: string }[];
 }
 
 export interface AdminOverview {
   staff: AdminStaffRow[];
   babies: AdminBabyRow[];
   parents: AdminParentRow[];
+}
+
+export interface BabyRecord {
+  id: string;
+  gestationalAge: { weeks: number; days: number };
+  authorizedStaffIds: string[];
+  diaper: DiaperDevice | null;
+  garment: GarmentDevice | null;
+  alerts: AlertItem[];
+  careRecords: CareRecord[];
 }
 
 export interface NewStaffInput {

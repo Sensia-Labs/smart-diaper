@@ -55,7 +55,7 @@ The PostgreSQL database is the single source of truth in `api` mode; `demo` mode
 
 - **Staff app** (NICU workspace): authorized-baby list, diaper/garment dashboard, moisture timeline, alert center, care records, and device pairing.
 - **Parent app**: create an account, add baby profiles, log diaper care / feeds / sleep, notifications, and a family profile with:
-  - **Connected devices** (`/parent/devices`): add a diaper module by the ID printed on it, pair it with a baby, or remove it.
+  - **Devices**: one card per child to connect their own diaper module, get live alerts, simulate a wet diaper, or remove the module.
   - **Shared caregivers** (`/parent/caregivers`): add and remove the people who help care for the baby, with their relationship.
   - **Member since**: the date the account was created.
 - **Landing page & sign-in**: marketing page at `/` and desktop sign-in screens with the Smart Diaper branding (the bear logo is also the favicon).
@@ -191,11 +191,50 @@ VITE_API_URL=http://localhost:4000/api
 > localStorage (see `src/api/demo.ts`). Use demo mode for showcases only —
 > its passwords are stored in plain text in the browser.
 
+> **Language.** The app is available in French and English (switch on the first
+> screen, the sign-in screens and the profile/account menus). Wrap new interface
+> text in `t('English text')` and add the French in `src/i18n/fr.ts`. Always save
+> data in English: it is translated on display. The landing page is not translated.
+
 Production build: `npm run build` (outputs `dist/`).
 
 ---
 
+## Put it online (Neon)
+
+Neon hosts both the PostgreSQL database and the API, which runs as a Neon
+Function (`server/neon.ts`, `server/functions/api.js`). Neon does not host
+websites: the web app (`dist/`) needs a static host; the mobile app does not.
+
+From `server/`, in PowerShell:
+
+```powershell
+npm install
+npx neon login
+npx neon link --no-env-pull --no-config   # pick or create a project in Frankfurt (aws-eu-central-1)
+
+# Tables and first administrator, on the online database
+$env:DATABASE_URL = npx neon connection-string
+npm run db:setup
+node scripts/create-admin.js --name "Hospital Admin" --email admin@example.org
+Remove-Item Env:DATABASE_URL
+
+npm run deploy
+npx neon functions get api                # shows the public address
+```
+
+Browsers may call the API only from the addresses listed in `server/neon.ts`:
+add the address of the public site there, then deploy again.
+
+Then build the app with `VITE_DATA_MODE=api` and `VITE_API_URL=<address>/api`.
+After a change to `database/schema.sql`, run `db:setup` again before deploying.
+Never run `seed-demo` online: its passwords are public.
+
+---
+
 ## 5. API endpoints
+
+Everything except `/health` and `/auth/*` needs `Authorization: Bearer <token>`.
 
 | Method | Path                              | Description                          |
 |--------|-----------------------------------|--------------------------------------|
@@ -203,8 +242,8 @@ Production build: `npm run build` (outputs `dist/`).
 | POST   | `/api/auth/staff/sign-in`         | Staff sign-in (email + password)     |
 | POST   | `/api/auth/parent/sign-up`        | Parent account creation              |
 | POST   | `/api/auth/parent/sign-in`        | Parent sign-in (email + password)    |
-| GET    | `/api/staff/bootstrap?staffId=`   | Staff's authorized babies + data     |
-| GET    | `/api/parent/bootstrap?accountId=`| Parent's account + babies + logs     |
+| GET    | `/api/staff/bootstrap`            | Staff's authorized babies + data     |
+| GET    | `/api/parent/bootstrap`           | Parent's account + babies + logs     |
 | POST   | `/api/alerts/:id/acknowledge`     | Acknowledge an alert                 |
 | POST   | `/api/care-records`               | Save a care record                   |
 | POST   | `/api/devices/pair`               | Pair / swap a sensor                 |
@@ -263,5 +302,6 @@ phone and computer on the same network, and run the backend.
 
 - **Vigilance aid only.** Non-diagnostic; does not replace clinical assessment
   or NICU monitors.
-- Passwords are stored as scrypt hashes with a per-user salt. Production would
-  add JWT sessions, rate limiting, and HTTPS.
+- Passwords are stored as scrypt hashes with a per-user salt. Sign-in returns a
+  random session token, checked on every request (staff 12 h, admin 8 h, parents
+  30 days); an account is blocked for 15 minutes after 5 wrong passwords.
