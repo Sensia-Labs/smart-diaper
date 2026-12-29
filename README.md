@@ -213,9 +213,6 @@ npm install
 npx neon login
 npx neon link --no-env-pull --no-config   # pick or create a project in Frankfurt (aws-eu-central-1)
 
-# Once: the key that signs sessions (changing it signs everyone out)
-"SESSION_SECRET=$(node -p "crypto.randomBytes(32).toString('hex')")" | Set-Content .env.neon -Encoding ascii
-
 # Tables and first administrator, on the online database
 $env:DATABASE_URL = npx neon connection-string
 npm run db:setup
@@ -225,6 +222,9 @@ Remove-Item Env:DATABASE_URL
 npm run deploy
 npx neon functions get api                # shows the public address
 ```
+
+Browsers may call the API only from the addresses listed in `server/neon.ts`:
+add the address of the public site there, then deploy again.
 
 Then build the app with `VITE_DATA_MODE=api` and `VITE_API_URL=<address>/api`.
 After a change to `database/schema.sql`, run `db:setup` again before deploying.
@@ -303,5 +303,5 @@ phone and computer on the same network, and run the backend.
 - **Vigilance aid only.** Non-diagnostic; does not replace clinical assessment
   or NICU monitors.
 - Passwords are stored as scrypt hashes with a per-user salt. Sign-in returns a
-  signed token valid for 30 days, checked on every request; an account is blocked
-  for 15 minutes after 10 wrong passwords.
+  random session token, checked on every request (staff 12 h, admin 8 h, parents
+  30 days); an account is blocked for 15 minutes after 5 wrong passwords.

@@ -24,6 +24,8 @@ import type {
   SleepLog,
   StaffUser,
   AdminOverview,
+  AdminProfile,
+  BabyRecord,
   AdminUser,
   NewStaffInput,
 } from '../types/cini';
@@ -52,10 +54,14 @@ export const DEMO_ACCOUNTS = {
 interface DemoStaff extends StaffUser {
   password: string;
   babyIds: string[];
+  createdAt?: string;
+  lastSignInAt?: string;
 }
 
 interface DemoParent extends ParentAccount {
   password: string;
+  lastSignInAt?: string;
+  verifiedAt?: string;
 }
 
 interface DemoParentBaby extends ParentBaby {
@@ -64,6 +70,9 @@ interface DemoParentBaby extends ParentBaby {
 
 interface DemoAdmin extends AdminUser {
   password: string;
+  location?: string;
+  createdAt?: string;
+  lastSignInAt?: string;
 }
 
 interface DemoDatabase {
@@ -531,7 +540,7 @@ function createDatabase(): DemoDatabase {
 }
 
 function defaultAdmins(): DemoAdmin[] {
-  return [{ id: 'admin-demo', name: DEMO_ACCOUNTS.admin.name, email: DEMO_ACCOUNTS.admin.email, password: DEMO_ACCOUNTS.admin.password }];
+  return [{ id: 'admin-demo', name: DEMO_ACCOUNTS.admin.name, email: DEMO_ACCOUNTS.admin.email, password: DEMO_ACCOUNTS.admin.password, location: '', createdAt: new Date().toISOString() }];
 }
 
 function adminDb(adminId: string): DemoDatabase {
@@ -555,6 +564,12 @@ function loadDb(): DemoDatabase {
           parsed.parentAccounts.forEach((acc) => { acc.createdAt ??= now; });
           persistDb();
         }
+        if (parsed.staff.some((m) => !m.createdAt) || parsed.admins?.some((a) => !a.createdAt)) {
+          const now = new Date().toISOString();
+          parsed.staff.forEach((m) => { m.createdAt ??= now; });
+          parsed.admins?.forEach((a) => { a.createdAt ??= now; });
+          persistDb();
+        }
         return parsed;
       }
     }
@@ -573,6 +588,36 @@ function persistDb(): void {
   } catch {
     /* Keep the in-memory copy if storage is unavailable or full. */
   }
+}
+
+// ---- Password hashing for the browser demo ------------------------------------
+// Passwords typed by users are stored as PBKDF2-SHA256 hashes, never in plain text.
+// (The built-in sample accounts start with their public demo password and are
+// upgraded to a hash the first time they sign in.)
+const PBKDF2_ROUNDS = 120_000;
+const toHex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+async function derive(password: string, saltHex: string): Promise<string> {
+  const salt = new Uint8Array(saltHex.match(/../g)!.map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ROUNDS }, key, 256));
+}
+async function hashDemoPassword(password: string): Promise<string> {
+  const salt = toHex(crypto.getRandomValues(new Uint8Array(16)).buffer);
+  return ['pbkdf2', salt, await derive(password, salt)].join('$');
+}
+/** Checks a password; upgrades a legacy plain-text value to a hash on success. */
+async function checkDemoPassword(holder: { password: string }, password: string): Promise<boolean> {
+  const stored = holder.password ?? '';
+  if (stored.startsWith('pbkdf2$')) {
+    const [, salt, hash] = stored.split('$');
+    const candidate = await derive(String(password ?? ''), salt);
+    let diff = candidate.length ^ hash.length;
+    for (let i = 0; i < Math.min(candidate.length, hash.length); i++) diff |= candidate.charCodeAt(i) ^ hash.charCodeAt(i);
+    return diff === 0;
+  }
+  if (stored !== password) return false;
+  holder.password = await hashDemoPassword(password);
+  return true;
 }
 
 function commit(db: DemoDatabase): void {
@@ -620,7 +665,9 @@ export const demoApi = {
     if (!db.admins) { db.admins = defaultAdmins(); commit(db); }
     const value = String(email ?? '').trim().toLowerCase();
     const admin = db.admins.find((a) => a.email.toLowerCase() === value);
-    if (!admin || admin.password !== password) throw new Error('Invalid email or password.');
+    if (!admin || !(await checkDemoPassword(admin, password))) throw new Error('Invalid email or password.');
+    admin.lastSignInAt = new Date().toISOString();
+    commit(db);
     return { admin: { id: admin.id, name: admin.name, email: admin.email } };
   },
 
@@ -639,13 +686,62 @@ export const demoApi = {
           activeAlerts: db.alerts.filter((a) => a.babyId === b.id && a.status === 'active').length,
         };
       }),
-      parents: db.parentAccounts.map((p) => ({
-        id: p.id,
-        name: p.name,
-        email: p.email,
-        babyCount: db.parentBabies.filter((b) => b.accountId === p.id).length,
-      })),
+      parents: db.parentAccounts.map((p) => {
+        const babies = db.parentBabies.filter((b) => b.accountId === p.id);
+        return {
+          id: p.id,
+          name: p.name,
+          email: p.email,
+          phone: p.phone,
+          sharedCaregivers: p.sharedCaregivers,
+          createdAt: p.createdAt ?? null,
+          lastSignInAt: p.lastSignInAt ?? null,
+          verifiedAt: p.verifiedAt ?? null,
+          babyCount: babies.length,
+          babies: babies.map((b) => ({ id: b.id, name: b.name, birthDateLabel: b.birthDateLabel, ageSubtitle: b.ageSubtitle, diaperConnected: b.diaperConnected, sensorId: b.sensorId })),
+        };
+      }),
     });
+  },
+
+  async adminSetParentVerified(adminId: string, accountId: string, verified: boolean): Promise<{ ok: boolean }> {
+    const db = adminDb(adminId);
+    const p = db.parentAccounts.find((x) => x.id === accountId);
+    if (!p) throw new Error('Parent account not found.');
+    if (verified) p.verifiedAt = new Date().toISOString(); else delete p.verifiedAt;
+    commit(db);
+    return { ok: true };
+  },
+
+  async fetchAdminProfile(adminId: string): Promise<AdminProfile> {
+    const db = adminDb(adminId);
+    const a = db.admins!.find((x) => x.id === adminId)!;
+    return { id: a.id, name: a.name, email: a.email, location: a.location ?? '', createdAt: a.createdAt ?? new Date().toISOString(), lastSignInAt: a.lastSignInAt ?? null };
+  },
+
+  async updateAdminProfile(adminId: string, input: { name: string; location: string }): Promise<AdminProfile> {
+    const db = adminDb(adminId);
+    const a = db.admins!.find((x) => x.id === adminId)!;
+    const name = input.name.replace(/[<>]/g, '').trim().slice(0, 80);
+    if (!name) throw new Error('Name is required.');
+    a.name = name;
+    a.location = input.location.replace(/[<>]/g, '').trim().slice(0, 120);
+    commit(db);
+    return this.fetchAdminProfile(adminId);
+  },
+
+  async fetchBabyRecords(adminId: string): Promise<BabyRecord[]> {
+    const db = adminDb(adminId);
+    const desc = <T,>(arr: T[], k: (x: T) => string) => arr.slice().sort((a, b) => (k(a) < k(b) ? 1 : -1));
+    return clone(db.babies.map((b) => ({
+      id: b.id,
+      gestationalAge: b.gestationalAge,
+      authorizedStaffIds: b.authorizedStaffIds,
+      diaper: db.diapers.find((d) => d.babyId === b.id) ?? null,
+      garment: db.garments.find((g) => g.babyId === b.id) ?? null,
+      alerts: desc(db.alerts.filter((a) => a.babyId === b.id), (a) => a.raisedAt),
+      careRecords: desc(db.careRecords.filter((r) => r.babyId === b.id), (r) => r.savedAt),
+    })));
   },
 
   async adminCreateStaff(adminId: string, input: NewStaffInput): Promise<{ ok: boolean }> {
@@ -653,9 +749,9 @@ export const demoApi = {
     const email = input.email.trim().toLowerCase();
     if (!input.name.trim()) throw new Error('Enter the staff member’s name.');
     if (!email.includes('@')) throw new Error('Enter a valid email address.');
-    if (input.password.length < 8) throw new Error('Password must be at least 8 characters.');
+    if (input.password.length < 10 || !/[A-Za-z]/.test(input.password) || !/[0-9]/.test(input.password)) throw new Error('Password must be at least 10 characters and contain letters and numbers.');
     if (db.staff.some((m) => m.email.toLowerCase() === email)) throw new Error('A staff account with that email already exists.');
-    db.staff.push({ id: uid('staff'), name: input.name.trim(), email, phone: input.phone.trim(), role: input.role.trim() || 'NICU Nurse', password: input.password, babyIds: [] });
+    db.staff.push({ id: uid('staff'), name: input.name.trim(), email, phone: input.phone.trim(), role: input.role.trim() || 'NICU Nurse', password: await hashDemoPassword(input.password), babyIds: [] });
     commit(db);
     return { ok: true };
   },
@@ -703,12 +799,16 @@ export const demoApi = {
     const staff = db.staff.find(
       (member) => member.email.toLowerCase() === value || member.phone.toLowerCase() === value,
     );
-    if (!staff || staff.password !== password) {
+    if (!staff || !(await checkDemoPassword(staff, password))) {
       throw new Error('Invalid email/phone or password.');
     }
+    staff.lastSignInAt = new Date().toISOString();
+    commit(db);
     const user: Partial<DemoStaff> = { ...staff };
     delete user.password;
     delete user.babyIds;
+    delete user.createdAt;
+    delete user.lastSignInAt;
     return { user: clone(user as StaffUser) };
   },
 
@@ -724,8 +824,9 @@ export const demoApi = {
     if (!normalizedEmail || !normalizedEmail.includes('@')) {
       throw new Error('Please enter a valid email address.');
     }
-    if (String(password ?? '').length < 8) {
-      throw new Error('Password must be at least 8 characters.');
+    const pw = String(password ?? '');
+    if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) {
+      throw new Error('Password must be at least 10 characters and contain letters and numbers.');
     }
     if (db.parentAccounts.some((account) => account.email.toLowerCase() === normalizedEmail)) {
       throw new Error('An account with that email already exists.');
@@ -738,7 +839,7 @@ export const demoApi = {
       role: 'Parent',
       sharedCaregivers: '',
       createdAt: new Date().toISOString(),
-      password,
+      password: await hashDemoPassword(password),
     };
     db.parentAccounts.push(account);
     commit(db);
@@ -751,9 +852,11 @@ export const demoApi = {
     const account = db.parentAccounts.find(
       (candidate) => candidate.email.toLowerCase() === normalizedEmail,
     );
-    if (!account || account.password !== password) {
+    if (!account || !(await checkDemoPassword(account, password))) {
       throw new Error('Invalid email or password.');
     }
+    account.lastSignInAt = new Date().toISOString();
+    commit(db);
     return { account: publicParent(account) };
   },
 

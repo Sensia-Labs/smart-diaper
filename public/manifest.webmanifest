@@ -1,0 +1,9 @@
+{
+  "name": "Smart Diaper",
+  "short_name": "Smart Diaper",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1014",
+  "theme_color": "#0f1014",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

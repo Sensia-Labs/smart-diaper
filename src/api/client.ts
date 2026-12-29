@@ -17,6 +17,8 @@ import type {
   SleepLog,
   StaffUser,
   AdminOverview,
+  AdminProfile,
+  BabyRecord,
   AdminUser,
   NewStaffInput,
 } from '../types/cini';
@@ -29,45 +31,50 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://loc
 export const DATA_MODE = ((import.meta.env.VITE_DATA_MODE as string | undefined) ?? 'demo').toLowerCase();
 export const isDemoMode = DATA_MODE !== 'api';
 
-// Session tokens, one per space. The server reads who is calling from them.
-type Space = 'staff' | 'parent' | 'admin';
-const tokenKey = (space: Space) => `cini:token:${space}`;
-
-function saveToken(space: Space, token: string | null): void {
+// ---- Session tokens --------------------------------------------------------
+// The API gives a random session token at sign-in. It is kept per role and sent
+// as `Authorization: Bearer …`; the server takes the user's identity from it.
+type Role = 'staff' | 'parent' | 'admin';
+const TOKEN_KEY = (role: Role) => `cini:token:${role}`;
+function getToken(role: Role): string | null {
+  try { return localStorage.getItem(TOKEN_KEY(role)); } catch { return null; }
+}
+function setToken(role: Role, token: string | null | undefined): void {
   try {
-    if (token) localStorage.setItem(tokenKey(space), token);
-    else localStorage.removeItem(tokenKey(space));
+    if (token) localStorage.setItem(TOKEN_KEY(role), token);
+    else localStorage.removeItem(TOKEN_KEY(role));
   } catch { /* storage unavailable */ }
 }
-
-/** Forget this device's session for a space (sign-out). */
-export const clearToken = (space: Space) => saveToken(space, null);
-
-function authHeader(path: string): Record<string, string> {
-  if (path.startsWith('/auth/')) return {};
-  const space: Space = path.startsWith('/admin') ? 'admin' : path.startsWith('/parent') ? 'parent' : 'staff';
-  try {
-    const token = localStorage.getItem(tokenKey(space));
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  } catch {
-    return {};
-  }
+function roleFor(path: string): Role | null {
+  if (path.startsWith('/admin')) return 'admin';
+  if (path.startsWith('/parent')) return 'parent';
+  if (/^\/(staff|alerts|care-records|devices)/.test(path)) return 'staff';
+  return null;
 }
 
-/** Sign in, keep the token for the next requests, and return the rest. */
-async function authenticate<T>(space: Space, path: string, body: unknown): Promise<T> {
-  const { token, ...rest } = await request<T & { token: string }>(path, { method: 'POST', body: JSON.stringify(body) });
-  saveToken(space, token);
-  return rest as T;
+/** Ends the session on the server (live mode) and forgets the token. */
+export async function signOutSession(role: Role): Promise<void> {
+  const token = getToken(role);
+  setToken(role, null);
+  if (!isDemoMode && token) {
+    try {
+      await fetch(`${BASE}/auth/sign-out`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    } catch { /* offline: the token expires on its own */ }
+  }
 }
 
 /** The server refused the session, as opposed to being unreachable. */
 export class SessionExpiredError extends Error {}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const role = roleFor(path);
+  const token = role ? getToken(role) : null;
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...authHeader(path) },
     ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
   }).catch(() => {
     throw new Error('Could not reach the server. Check your connection and try again.');
   });
@@ -79,7 +86,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep default message */
     }
-    throw res.status === 401 ? new SessionExpiredError(message) : new Error(message);
+    // 401 or 403 on a signed-in route: the session itself was refused.
+    const expired = role && (res.status === 401 || message === 'This account cannot do that.');
+    throw Object.assign(expired ? new SessionExpiredError(message) : new Error(message), { status: res.status });
   }
   return (await res.json()) as T;
 }
@@ -104,10 +113,19 @@ export interface ParentBootstrapData {
 
 const liveApi = {
   // Admin
-  signInAdmin: (email: string, password: string) =>
-    authenticate<{ admin: AdminUser }>('admin', '/auth/admin/sign-in', { email, password }),
+  signInAdmin: async (email: string, password: string) => {
+    const out = await request<{ admin: AdminUser; token: string }>('/auth/admin/sign-in', { method: 'POST', body: JSON.stringify({ email, password }) });
+    setToken('admin', out.token);
+    return { admin: out.admin };
+  },
   fetchAdminOverview: (adminId: string) =>
     request<AdminOverview>(`/admin/overview?adminId=${encodeURIComponent(adminId)}`),
+  fetchBabyRecords: (_adminId: string) => request<BabyRecord[]>('/admin/records'),
+  fetchAdminProfile: (_adminId: string) => request<AdminProfile>('/admin/me'),
+  updateAdminProfile: (_adminId: string, input: { name: string; location: string }) =>
+    request<AdminProfile>('/admin/me', { method: 'PUT', body: JSON.stringify(input) }),
+  adminSetParentVerified: (_adminId: string, accountId: string, verified: boolean) =>
+    request<{ ok: boolean }>(`/admin/parents/${encodeURIComponent(accountId)}/verified`, { method: 'PUT', body: JSON.stringify({ verified }) }),
   adminCreateStaff: (adminId: string, input: NewStaffInput) =>
     request<{ ok: boolean }>('/admin/staff', { method: 'POST', body: JSON.stringify({ adminId, ...input }) }),
   adminSetStaffBabies: (adminId: string, staffId: string, babyIds: string[]) =>
@@ -118,12 +136,30 @@ const liveApi = {
     request<{ ok: boolean }>('/admin/babies', { method: 'POST', body: JSON.stringify({ adminId, ...input }) }),
 
   // Auth
-  signInStaff: (identifier: string, password: string) =>
-    authenticate<{ user: StaffUser }>('staff', '/auth/staff/sign-in', { identifier, password }),
-  signUpParent: (name: string, email: string, password: string) =>
-    authenticate<{ account: ParentAccount }>('parent', '/auth/parent/sign-up', { name, email, password }),
-  signInParent: (email: string, password: string) =>
-    authenticate<{ account: ParentAccount }>('parent', '/auth/parent/sign-in', { email, password }),
+  signInStaff: async (identifier: string, password: string) => {
+    const out = await request<{ user: StaffUser; token: string }>('/auth/staff/sign-in', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, password }),
+    });
+    setToken('staff', out.token);
+    return { user: out.user };
+  },
+  signUpParent: async (name: string, email: string, password: string) => {
+    const out = await request<{ account: ParentAccount; token: string }>('/auth/parent/sign-up', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password }),
+    });
+    setToken('parent', out.token);
+    return { account: out.account };
+  },
+  signInParent: async (email: string, password: string) => {
+    const out = await request<{ account: ParentAccount; token: string }>('/auth/parent/sign-in', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    setToken('parent', out.token);
+    return { account: out.account };
+  },
 
   // Scoped bootstraps
   fetchStaffBootstrap: (staffId: string) =>

@@ -1,21 +1,19 @@
 // ---------------------------------------------------------------------------
 // The API as a Neon Function: same Express app as the local server.
-// Neon provides DATABASE_URL; SESSION_SECRET and APP_TIME_ZONE come from neon.ts.
+// Neon provides DATABASE_URL; CORS_ORIGINS and APP_TIME_ZONE come from neon.ts.
 // The tables are created beforehand with `npm run db:setup`.
 // ---------------------------------------------------------------------------
 import inject from 'light-my-request';
 import { createApp } from '../src/app.js';
 import { createPool } from '../src/db.js';
-import { createSessions } from '../src/auth.js';
 import { createStore } from '../src/store.js';
 
 // Times of care are written by the server: use the families' time zone.
 process.env.TZ = process.env.APP_TIME_ZONE || 'Africa/Douala';
 
-const secret = process.env.SESSION_SECRET?.trim() || '';
-if (secret.length < 32) throw new Error('SESSION_SECRET is missing or too short (32 characters minimum).');
-
-const app = createApp(createStore(createPool(process.env.DATABASE_URL, 5)), createSessions(secret));
+// Neon does not give a trustworthy caller address, so limits per address are
+// off here; the lockout per account still applies.
+const app = createApp(createStore(createPool(process.env.DATABASE_URL, 5)), { ipLimits: false });
 
 const NO_BODY = new Set([204, 205, 304]);
 

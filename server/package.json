@@ -12,7 +12,7 @@
     "create-staff": "node scripts/create-staff.js",
     "create-admin": "node scripts/create-admin.js",
     "seed-demo": "node scripts/seed-demo.js",
-    "deploy": "neon deploy --env .env.neon --no-env-pull"
+    "deploy": "neon deploy --no-env-pull"
   },
   "dependencies": {
     "cors": "^2.8.5",

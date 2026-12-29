@@ -304,64 +304,12 @@
   color: var(--p-ink);
 }
 
-.parent-onboarding {
-  flex: 1;
-  background: var(--p-bg);
-  padding: 20px 24px 28px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-}
 
-.parent-onboarding__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 
-.parent-onboarding__brand {
-  margin: 0;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
-  color: var(--p-ink);
-}
 
-.parent-onboarding__step {
-  margin: 0;
-  font-size: 11px;
-  line-height: 15px;
-  font-weight: 700;
-  color: var(--p-muted);
-}
 
-.parent-onboarding__art {
-  width: 100%;
-  height: 360px;
-  border-radius: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  position: relative;
-}
 
-.parent-onboarding__title {
-  margin: 0;
-  font-size: 30px;
-  line-height: 41px;
-  font-weight: 800;
-  letter-spacing: -0.8px;
-  color: var(--p-ink);
-}
 
-.parent-onboarding__desc {
-  margin: 12px 0 0;
-  font-size: 15px;
-  line-height: 21px;
-  color: var(--p-muted);
-}
 
 .parent-progress-dots {
   display: flex;
@@ -382,12 +330,6 @@
   background: var(--p-ink);
 }
 
-.parent-onboarding__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 12px;
-}
 
 .parent-skip-btn {
   border: none;

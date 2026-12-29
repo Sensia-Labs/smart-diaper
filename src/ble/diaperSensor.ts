@@ -13,7 +13,9 @@ async function init() {
   }
 }
 
+/** Rejects malformed packets instead of turning them into a reading. */
 function parseMoisture(view: DataView): number {
+  if (!view || view.byteLength < 1 || view.byteLength > 20) throw new Error('Malformed reading');
   if (BLE_CONFIG.format === 'raw16' && view.byteLength >= 2) {
     return Math.round(Math.min(100, (view.getUint16(0, true) / BLE_CONFIG.rawMax) * 100));
   }
@@ -54,7 +56,7 @@ export async function connectModule(
     /* characteristic may be notify-only */
   }
   await BleClient.startNotifications(deviceId, BLE_CONFIG.serviceUuid, BLE_CONFIG.moistureUuid, (view) => {
-    onReading({ moisturePct: parseMoisture(view), batteryPct });
+    try { onReading({ moisturePct: parseMoisture(view), batteryPct }); } catch { /* ignore malformed packet */ }
   });
   return async () => {
     try { await BleClient.stopNotifications(deviceId, BLE_CONFIG.serviceUuid, BLE_CONFIG.moistureUuid); } catch { /* already gone */ }

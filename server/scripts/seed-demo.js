@@ -17,6 +17,12 @@ import 'dotenv/config';
 import { createPool, canConnect } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
 
+// Demo accounts have public passwords: never create them on a real server.
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
+  console.error('[seed-demo] Refusing to create demo accounts with public passwords when NODE_ENV=production.');
+  process.exit(1);
+}
+
 const url = process.env.DATABASE_URL?.trim();
 if (!url) {
   console.error('DATABASE_URL is not set. Copy server/.env.example to server/.env and configure it.');

@@ -18,7 +18,7 @@ export function ParentSplashScreen() {
         <PillButton
           variant="parent-outline"
           size="lg"
-          onClick={() => navigate('/parent/onboarding-1')}
+          onClick={() => navigate('/parent/sign-in')}
         >
           {t('Continue')}
         </PillButton>

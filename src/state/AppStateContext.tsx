@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { connectModule, scanForModule } from '../ble/diaperSensor';
 import { BLE_CONFIG } from '../ble/config';
 import { cancelPlannedWet, enableNotifications, notifySimulatedWet, notifyWet, planSimulatedWet } from '../notify';
-import { api, SessionExpiredError, clearToken, isDemoMode } from '../api/client';
+import { api, SessionExpiredError, signOutSession, isDemoMode } from '../api/client';
 import type {
   AlertItem,
   Baby,
@@ -241,7 +241,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutStaff = () => {
-    clearToken('staff');
+    void signOutSession('staff');
     setStaffUser(null);
     setBabies([]);
     setDiapers([]);
@@ -285,7 +285,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutParent = () => {
-    clearToken('parent');
+    void signOutSession('parent');
     Object.keys(stopFns.current).forEach((id) => void stopLiveSensor(id));
     setParentAccount(null);
     setParentBabies([]);
@@ -310,6 +310,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     if (!parentAccount) return { ok: false, error: 'You are signed out.' };
     try {
       const { baby } = await api.setParentSensor(parentAccount.id, babyId, connected, sensorId);
+      if (!connected) { try { localStorage.removeItem(`cini:ble:device:${babyId}`); } catch { /* storage unavailable */ } }
       setParentBabies((list) => list.map((b) => (b.id === babyId ? { ...b, ...baby } : b)));
       return { ok: true };
     } catch (e) {
@@ -367,9 +368,21 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     await stopLiveSensor(babyId);
     try {
       const { deviceId, name } = await scanForModule();
-      const sensorId = name.toUpperCase();
+      const sensorId = name.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
       const owner = parentBabies.find((b) => b.id !== babyId && b.sensorId === sensorId);
       if (owner) return { ok: false, error: `That module already belongs to ${owner.name}. Each child needs their own.` };
+      // Only the module already paired with this baby is accepted: a look-alike
+      // device advertising the same name prefix is refused.
+      const baby = parentBabies.find((b) => b.id === babyId);
+      const bondKey = `cini:ble:device:${babyId}`;
+      const bonded = (() => { try { return localStorage.getItem(bondKey); } catch { return null; } })();
+      if (baby?.sensorId && baby.sensorId !== sensorId) {
+        throw new Error(`This is not the module paired with ${baby.name} (${baby.sensorId}). Remove that module first to use another one.`);
+      }
+      if (bonded && bonded !== deviceId && baby?.sensorId) {
+        throw new Error(`This device is not the one paired with ${baby.name}. Remove the module and pair it again if it was replaced.`);
+      }
+      try { localStorage.setItem(bondKey, deviceId); } catch { /* storage unavailable */ }
       setLiveSensors((prev) => ({ ...prev, [babyId]: { mode: 'connecting', moisturePct: 0, updatedAt: Date.now() } }));
       const stop = await connectModule(
         deviceId,
